@@ -9,6 +9,8 @@ Unreleased
 
 - Removed support for Python versions older than 3.11
 - Added type annotations, checked with mypy in strict mode
+- Fixed README missing from the source distribution, and use it as the
+  package's long description
 
 
 1.5 (2020-06-03)
