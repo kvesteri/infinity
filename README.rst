@@ -39,11 +39,11 @@ Simply grab the package from pypi::
 
 Supported python versions:
 
-* Python 2.6
-* Python 2.7
-* Python 3.3
-* Python 3.4
-* Python 3.5
+* Python 3.11
+* Python 3.12
+* Python 3.13
+* Python 3.14
+* Python 3.15
 * PyPy
 
 
