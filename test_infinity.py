@@ -1,15 +1,18 @@
 import operator
+from collections.abc import Callable
 from datetime import datetime
 
 import pytest
 
 from infinity import inf, Infinity
 
+BinaryOp = Callable[[object, object], object]
 
-class InfinityTestCase(object):
+
+class InfinityTestCase:
     value = inf
 
-    def test_boolean_coercion(self):
+    def test_boolean_coercion(self) -> None:
         assert bool(self.value) is True
 
     @pytest.mark.parametrize(
@@ -20,7 +23,7 @@ class InfinityTestCase(object):
             (0, operator.mul)
         )
     )
-    def test_illegal_operations(self, arg, op):
+    def test_illegal_operations(self, arg: object, op: BinaryOp) -> None:
         with pytest.raises(TypeError):
             op(self.value, arg)
 
@@ -32,7 +35,9 @@ class InfinityTestCase(object):
             (0, operator.mul)
         )
     )
-    def test_illegal_revert_operations(self, arg, op):
+    def test_illegal_revert_operations(
+        self, arg: object, op: BinaryOp
+    ) -> None:
         with pytest.raises(TypeError):
             op(arg, self.value)
 
@@ -44,26 +49,26 @@ class InfinityTestCase(object):
             3.6
         )
     )
-    def test_rpow(self, arg):
+    def test_rpow(self, arg: float) -> None:
         pow(arg, self.value) == inf
 
-    def test_abs(self):
+    def test_abs(self) -> None:
         assert abs(self.value) == inf
 
-    def test_pos(self):
+    def test_pos(self) -> None:
         assert +self.value == self.value
 
 
 class TestNegativeInfinity(InfinityTestCase):
     value = -inf
 
-    def test_unicode_coercion(self):
+    def test_unicode_coercion(self) -> None:
         assert str(-inf) == '-inf'
 
-    def test_repr(self):
+    def test_repr(self) -> None:
         assert repr(-inf) == '-inf'
 
-    def test_float_coercion(self):
+    def test_float_coercion(self) -> None:
         assert float(-inf) == float('-inf')
 
     @pytest.mark.parametrize('value', [
@@ -73,14 +78,14 @@ class TestNegativeInfinity(InfinityTestCase):
         inf,
         datetime(2000, 2, 2)
     ])
-    def test_less_than_every_other_value(self, value):
+    def test_less_than_every_other_value(self, value: object) -> None:
         assert value > -inf
         assert -inf < value
 
-    def test_not_less_than_itself(self):
+    def test_not_less_than_itself(self) -> None:
         assert not (-inf < -inf)
 
-    def test_comparison(self):
+    def test_comparison(self) -> None:
         assert -inf <= -inf
         assert -inf == -inf
         assert -inf == float(-inf)
@@ -88,32 +93,32 @@ class TestNegativeInfinity(InfinityTestCase):
         assert -inf == -Infinity()
         assert not (-inf != -Infinity())
 
-    def test_sub_operator(self):
+    def test_sub_operator(self) -> None:
         assert -inf - inf == -inf
 
-    def test_add_operator(self):
+    def test_add_operator(self) -> None:
         with pytest.raises(TypeError):
             assert -inf + inf
 
-    def test_div(self):
+    def test_div(self) -> None:
         with pytest.raises(TypeError):
             -inf / -inf
         assert (-inf / 2) == -inf
         assert (-inf / -1) == inf
 
-    def test_rdiv(self):
+    def test_rdiv(self) -> None:
         assert -3 / -inf == 0.0
 
-    def test_mul(self):
+    def test_mul(self) -> None:
         assert -inf * 3 == -inf
         assert -inf * inf == -inf
 
-    def test_rmul(self):
+    def test_rmul(self) -> None:
         assert 3 * -inf == -inf
         assert 3.5 * -inf == -inf
         assert -3 * -inf == inf
 
-    def test_pow(self):
+    def test_pow(self) -> None:
         with pytest.raises(TypeError):
             pow(-inf, 0)
         pow(-inf, 3) == -inf
@@ -123,10 +128,10 @@ class TestNegativeInfinity(InfinityTestCase):
 
 
 class TestInfinity(InfinityTestCase):
-    def test_unicode_coercion(self):
+    def test_unicode_coercion(self) -> None:
         assert str(inf) == 'inf'
 
-    def test_float_coercion(self):
+    def test_float_coercion(self) -> None:
         assert float(inf) == float('inf')
 
     @pytest.mark.parametrize('value', [
@@ -136,14 +141,16 @@ class TestInfinity(InfinityTestCase):
         -inf,
         datetime(2000, 2, 2)
     ])
-    def test_greater_than_every_other_value(self, value):
+    def test_greater_than_every_other_value(
+        self, value: object
+    ) -> None:
         assert value < inf
         assert inf > value
 
-    def test_not_greater_than_itself(self):
+    def test_not_greater_than_itself(self) -> None:
         assert not (inf < inf)
 
-    def test_comparison(self):
+    def test_comparison(self) -> None:
         assert inf <= inf
         assert inf == inf
         assert inf == float('inf')
@@ -161,8 +168,10 @@ class TestInfinity(InfinityTestCase):
             (-3.5, inf, inf),
         )
     )
-    def test_add_operator(self, value1, value2, result):
-        assert value1 + value2 == result
+    def test_add_operator(
+        self, value1: object, value2: object, result: object
+    ) -> None:
+        assert operator.add(value1, value2) == result
 
     @pytest.mark.parametrize(
         ('value1', 'value2', 'result'),
@@ -174,27 +183,29 @@ class TestInfinity(InfinityTestCase):
             (-3.5, -inf, -inf),
         )
     )
-    def test_sub_operator(self, value1, value2, result):
-        assert value1 - value2 == result
+    def test_sub_operator(
+        self, value1: object, value2: object, result: object
+    ) -> None:
+        assert operator.sub(value1, value2) == result
 
-    def test_sub_operator_with_invalid_arg(self):
+    def test_sub_operator_with_invalid_arg(self) -> None:
         with pytest.raises(TypeError):
             inf - inf
 
-    def test_div(self):
+    def test_div(self) -> None:
         assert inf / 2 == inf
         assert inf / -1 == -inf
 
-    def test_pow(self):
+    def test_pow(self) -> None:
         pow(inf, 3) == -inf
         pow(inf, inf) == inf
         pow(inf, -inf) == 0.0
         pow(inf, -3) == 0.0
 
-    def test_repr(self):
+    def test_repr(self) -> None:
         assert repr(inf) == 'inf'
 
-    def test_hashable(self):
+    def test_hashable(self) -> None:
         assert isinstance(inf.__hash__(), int)
         assert Infinity().__hash__() == Infinity().__hash__()
         # check against 10 other objects so random hash collisions are unlikely
