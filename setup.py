@@ -12,12 +12,15 @@ from setuptools import find_packages, setup
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def get_version():
+def get_version() -> str:
     filename = os.path.join(HERE, 'infinity.py')
     with open(filename) as f:
         contents = f.read()
     pattern = r"^__version__ = '(.*?)'$"
-    return re.search(pattern, contents, re.MULTILINE).group(1)
+    match = re.search(pattern, contents, re.MULTILINE)
+    if match is None:
+        raise RuntimeError('Unable to find version string.')
+    return match.group(1)
 
 
 extras_require = {
