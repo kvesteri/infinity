@@ -1,4 +1,3 @@
-import operator
 from collections.abc import Callable
 from datetime import datetime
 
@@ -6,7 +5,25 @@ import pytest
 
 from infinity import inf, Infinity
 
-BinaryOp = Callable[[object, object], object]
+
+def truediv(a: Infinity, b: float | Infinity) -> object:
+    return a / b
+
+
+def pow_(a: Infinity, b: float | Infinity) -> object:
+    return a**b
+
+
+def mul(a: Infinity, b: float | Infinity) -> object:
+    return a * b
+
+
+def rpow(a: float, b: Infinity) -> object:
+    return a**b
+
+
+def rmul(a: float, b: Infinity) -> object:
+    return a * b
 
 
 class InfinityTestCase:
@@ -18,25 +35,29 @@ class InfinityTestCase:
     @pytest.mark.parametrize(
         ('arg', 'op'),
         (
-            (inf, operator.truediv),
-            (0, operator.pow),
-            (0, operator.mul)
+            (inf, truediv),
+            (0, pow_),
+            (0, mul)
         )
     )
-    def test_illegal_operations(self, arg: object, op: BinaryOp) -> None:
+    def test_illegal_operations(
+        self,
+        arg: float | Infinity,
+        op: Callable[[Infinity, float | Infinity], object],
+    ) -> None:
         with pytest.raises(TypeError):
             op(self.value, arg)
 
     @pytest.mark.parametrize(
         ('arg', 'op'),
         (
-            (1, operator.pow),
-            (-1, operator.pow),
-            (0, operator.mul)
+            (1, rpow),
+            (-1, rpow),
+            (0, rmul)
         )
     )
     def test_illegal_revert_operations(
-        self, arg: object, op: BinaryOp
+        self, arg: float, op: Callable[[float, Infinity], object]
     ) -> None:
         with pytest.raises(TypeError):
             op(arg, self.value)
@@ -50,7 +71,7 @@ class InfinityTestCase:
         )
     )
     def test_rpow(self, arg: float) -> None:
-        pow(arg, self.value) == inf
+        arg**self.value == inf
 
     def test_abs(self) -> None:
         assert abs(self.value) == inf
@@ -164,14 +185,24 @@ class TestInfinity(InfinityTestCase):
             (inf, inf, inf),
             (inf, 3, inf),
             (inf, datetime(2000, 2, 2), inf),
+        )
+    )
+    def test_add_operator(
+        self, value1: Infinity, value2: object, result: Infinity
+    ) -> None:
+        assert value1 + value2 == result
+
+    @pytest.mark.parametrize(
+        ('value1', 'value2', 'result'),
+        (
             (3, inf, inf),
             (-3.5, inf, inf),
         )
     )
-    def test_add_operator(
-        self, value1: object, value2: object, result: object
+    def test_radd_operator(
+        self, value1: float, value2: Infinity, result: Infinity
     ) -> None:
-        assert operator.add(value1, value2) == result
+        assert value1 + value2 == result
 
     @pytest.mark.parametrize(
         ('value1', 'value2', 'result'),
@@ -179,14 +210,24 @@ class TestInfinity(InfinityTestCase):
             (-inf, inf, -inf),
             (inf, 3, inf),
             (inf, datetime(2000, 2, 2), inf),
+        )
+    )
+    def test_sub_operator(
+        self, value1: Infinity, value2: object, result: Infinity
+    ) -> None:
+        assert value1 - value2 == result
+
+    @pytest.mark.parametrize(
+        ('value1', 'value2', 'result'),
+        (
             (3, -inf, -inf),
             (-3.5, -inf, -inf),
         )
     )
-    def test_sub_operator(
-        self, value1: object, value2: object, result: object
+    def test_rsub_operator(
+        self, value1: float, value2: Infinity, result: Infinity
     ) -> None:
-        assert operator.sub(value1, value2) == result
+        assert value1 - value2 == result
 
     def test_sub_operator_with_invalid_arg(self) -> None:
         with pytest.raises(TypeError):
