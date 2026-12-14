@@ -1,25 +1,29 @@
-"""
-infinity
---------
+"""Packaging configuration for infinity."""
 
-All-in-one infinity value for Python. Can be compared to any object.
-"""
-import os
 import re
+from pathlib import Path
 
 from setuptools import find_packages, setup
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = Path(__file__).resolve().parent
 
 
 def get_version() -> str:
-    filename = os.path.join(HERE, 'infinity.py')
-    with open(filename) as f:
-        contents = f.read()
+    """Read ``__version__`` from infinity.py.
+
+    Returns:
+        The version string.
+
+    Raises:
+        RuntimeError: If infinity.py has no ``__version__`` line.
+
+    """
+    contents = (HERE / 'infinity.py').read_text(encoding='utf-8')
     pattern = r"^__version__ = '(.*?)'$"
     match = re.search(pattern, contents, re.MULTILINE)
     if match is None:
-        raise RuntimeError('Unable to find version string.')
+        msg = 'Unable to find version string.'
+        raise RuntimeError(msg)
     return match.group(1)
 
 
@@ -41,7 +45,8 @@ setup(
     description=(
         'All-in-one infinity value for Python. Can be compared to any object.'
     ),
-    long_description=__doc__,
+    long_description=(HERE / 'README.rst').read_text(encoding='utf-8'),
+    long_description_content_type='text/x-rst',
     packages=find_packages('.'),
     py_modules=['infinity'],
     zip_safe=False,
@@ -66,6 +71,6 @@ setup(
         'Programming Language :: Python :: Implementation :: CPython',
         'Programming Language :: Python :: Implementation :: PyPy',
         'Topic :: Internet :: WWW/HTTP :: Dynamic Content',
-        'Topic :: Software Development :: Libraries :: Python Modules'
-    ]
+        'Topic :: Software Development :: Libraries :: Python Modules',
+    ],
 )

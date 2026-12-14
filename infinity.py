@@ -1,22 +1,43 @@
+"""All-in-one infinity value for Python. Can be compared to any object."""
+
 import sys
 from functools import total_ordering
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeVar
 
 if TYPE_CHECKING:
     from typing_extensions import override
 elif sys.version_info >= (3, 12):
     from typing import override
 else:
-    def override(func):
+    _T = TypeVar('_T')
+
+    def override(func: _T, /) -> _T:
+        """Stand in for ``typing.override``, which needs Python 3.12.
+
+        Returns:
+            ``func``, unchanged.
+
+        """
         return func
 
 
 __version__ = '1.5'
 
 
+# One method per supported operator.
+# ruff: ignore[too-many-public-methods]
 @total_ordering
 class Infinity:
-    def __init__(self, positive: bool = True) -> None:
+    """Positive or negative infinity, comparable with any object."""
+
+    def __init__(
+        self,
+        # Positional for backwards compatibility: Infinity(False).
+        # ruff: ignore[boolean-annotated-positional-parameter]
+        # ruff: ignore[boolean-positional-parameter-default]
+        positive: bool = True,
+    ) -> None:
+        """Create positive infinity, or negative if ``positive`` is false."""
         self.positive = positive
 
     def __neg__(self) -> 'Infinity':
@@ -70,7 +91,14 @@ class Infinity:
     def __rsub__(self, other: object) -> 'Infinity':
         return self
 
+    # ruff: ignore[unused-self]
     def timetuple(self) -> tuple[()]:
+        """Make ``datetime`` defer comparisons to this object.
+
+        Returns:
+            An empty tuple.
+
+        """
         return ()
 
     def __abs__(self) -> 'Infinity':
@@ -84,7 +112,7 @@ class Infinity:
             return NotImplemented
 
         return Infinity(
-            other > 0 and self.positive or other < 0 and not self.positive
+            (other > 0 and self.positive) or (other < 0 and not self.positive),
         )
 
     def __rtruediv__(self, other: object) -> int:
@@ -101,7 +129,7 @@ class Infinity:
         if other == 0:
             return NotImplemented
         return Infinity(
-            other > 0 and self.positive or other < 0 and not self.positive
+            (other > 0 and self.positive) or (other < 0 and not self.positive),
         )
 
     __rmul__ = __mul__
@@ -109,18 +137,17 @@ class Infinity:
     def __pow__(self, other: object) -> 'float | Infinity':
         if other == 0:
             return NotImplemented
-        elif other == -self:
+        if other == -self:
             return -0.0 if not self.positive else 0.0
-        else:
-            return Infinity()
+        return Infinity()
 
     def __rpow__(self, other: object) -> 'float | Infinity':
-        if other in (1, -1):
+        # A set would hash ``other``, which fails for unhashable values.
+        if other in (1, -1):  # ruff: ignore[literal-membership]
             return NotImplemented
-        elif other == -self:
+        if other == -self:
             return -0.0 if not self.positive else 0.0
-        else:
-            return Infinity()
+        return Infinity()
 
     @override
     def __hash__(self) -> int:
@@ -131,4 +158,11 @@ inf = Infinity()
 
 
 def is_infinite(value: object) -> bool:
-    return value == inf or value == -inf
+    """Check whether ``value`` equals positive or negative infinity.
+
+    Returns:
+        True if ``value`` is infinite.
+
+    """
+    # A set would hash ``value``, and ``hash(float('inf')) != hash(inf)``.
+    return value in (inf, -inf)  # ruff: ignore[literal-membership]
