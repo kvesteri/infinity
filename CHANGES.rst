@@ -4,6 +4,12 @@ Changelog
 Here you can see the full list of changes between each infinity release.
 
 
+Unreleased
+----------
+
+- Removed support for Python versions older than 3.11
+
+
 1.5 (2020-06-03)
 ----------------
 

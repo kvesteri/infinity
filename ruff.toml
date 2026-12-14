@@ -1,0 +1,9 @@
+line-length = 79
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I"]
+
+[lint.isort]
+known-first-party = ["infinity"]
+order-by-type = false
