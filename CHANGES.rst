@@ -11,6 +11,10 @@ Unreleased
 - Added type annotations, checked with mypy in strict mode
 - Fixed README missing from the source distribution, and use it as the
   package's long description
+- Fixed ``**`` with infinity to follow float arithmetic: for example
+  ``inf ** -3`` is ``0.0``, ``(-inf) ** 3`` is ``-inf`` and ``0.5 ** inf``
+  is ``0.0``. Non-real operands such as strings, complex numbers and
+  ``Decimal`` now raise ``TypeError``
 
 
 1.5 (2020-06-03)

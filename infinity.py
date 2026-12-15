@@ -1,5 +1,7 @@
 """All-in-one infinity value for Python. Can be compared to any object."""
 
+import math
+import numbers
 import sys
 from functools import total_ordering
 from typing import TYPE_CHECKING, TypeVar
@@ -135,19 +137,21 @@ class Infinity:
     __rmul__ = __mul__
 
     def __pow__(self, other: object) -> 'float | Infinity':
-        if other == 0:
+        # inf ** 0 is indeterminate, so refuse it although float gives 1.0.
+        if not isinstance(other, numbers.Real | Infinity) or other == 0:
             return NotImplemented
-        if other == -self:
-            return -0.0 if not self.positive else 0.0
-        return Infinity()
+        return _from_float(float(self) ** float(other))
 
     def __rpow__(self, other: object) -> 'float | Infinity':
+        # 1 ** inf and -1 ** inf are indeterminate, so refuse them
+        # although float gives 1.0.
         # A set would hash ``other``, which fails for unhashable values.
-        if other in (1, -1):  # ruff: ignore[literal-membership]
+        if (
+            not isinstance(other, numbers.Real) or
+            other in (1, -1)  # ruff: ignore[literal-membership]
+        ):
             return NotImplemented
-        if other == -self:
-            return -0.0 if not self.positive else 0.0
-        return Infinity()
+        return _from_float(float(other) ** float(self))
 
     @override
     def __hash__(self) -> int:
@@ -166,3 +170,13 @@ def is_infinite(value: object) -> bool:
     """
     # A set would hash ``value``, and ``hash(float('inf')) != hash(inf)``.
     return value in (inf, -inf)  # ruff: ignore[literal-membership]
+
+
+def _from_float(value: float) -> 'float | Infinity':
+    """Turn a float result into an ``Infinity`` if it is infinite.
+
+    Returns:
+        An ``Infinity`` for an infinite ``value``, otherwise ``value``.
+
+    """
+    return Infinity(value > 0) if math.isinf(value) else value

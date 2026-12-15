@@ -1,6 +1,9 @@
+import math
 import operator
 from collections.abc import Callable
 from datetime import datetime, UTC
+from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
@@ -207,30 +210,62 @@ class TestInfinity(InfinityTestCase):
         assert not all(hash(inf) == hash(x) for x in range(10))
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason='Infinity.__pow__ does not follow float semantics yet',
-)
 @pytest.mark.parametrize(
     ('base', 'exponent', 'expected'),
     [
+        (inf, 3, inf),
+        (inf, -3, 0.0),
+        (inf, 0.5, inf),
+        (inf, -0.5, 0.0),
+        (inf, inf, inf),
+        (inf, -inf, 0.0),
         (-inf, 3, -inf),
+        (-inf, -3, -0.0),
+        (-inf, 0.5, inf),
+        (-inf, -0.5, 0.0),
         (-inf, inf, inf),
         (-inf, -inf, 0.0),
-        (-inf, -3, -0.0),
-        (inf, -3, 0.0),
+        (2, inf, inf),
+        (2, -inf, 0.0),
+        (-3, inf, inf),
+        (-3, -inf, 0.0),
+        (3.6, inf, inf),
+        (3.6, -inf, 0.0),
+        (0.5, inf, 0.0),
+        (0.5, -inf, inf),
+        (-0.5, inf, 0.0),
+        (-0.5, -inf, inf),
+        (0, inf, 0.0),
+        (0, -inf, inf),
+        (Fraction(1, 2), inf, 0.0),
     ],
 )
 def test_pow_follows_float_semantics(
-    base: Infinity, exponent: float, expected: float,
+    base: object, exponent: object, expected: 'float | Infinity',
 ) -> None:
-    assert base**exponent == expected
+    result = operator.pow(base, exponent)
+    assert type(result) is type(expected)
+    assert result == expected
+    if isinstance(expected, float):
+        assert isinstance(result, float)
+        assert math.copysign(1, result) == math.copysign(1, expected)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason='Infinity.__rpow__ does not follow float semantics yet',
+@pytest.mark.parametrize(
+    ('base', 'exponent'),
+    [
+        (inf, 'a'),
+        (inf, None),
+        ('a', inf),
+        (None, -inf),
+        (1j, inf),
+        # Decimal is not a numbers.Real and does not mix with float.
+        (Decimal('0.5'), inf),
+        (inf, Decimal('0.5')),
+    ],
 )
-@pytest.mark.parametrize('base', [2, -3, 3.6])
-def test_rpow_negative_infinity_follows_float_semantics(base: float) -> None:
-    assert base**-inf == 0.0
+def test_pow_with_non_real_raises_type_error(
+    base: object, exponent: object,
+) -> None:
+    with pytest.raises(TypeError):
+        operator.pow(base, exponent)
