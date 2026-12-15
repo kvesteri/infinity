@@ -86,9 +86,6 @@ enable_error_code = [
 line-length = 79
 target-version = "py311"
 
-[tool.ruff.format]
-quote-style = "single"
-
 [tool.ruff.lint]
 preview = true
 select = ["ALL"]
@@ -115,9 +112,6 @@ ignore = [
     "suspicious-pickle-import",  # tests only unpickle their own data
     "suspicious-pickle-usage",  # tests only unpickle their own data
 ]
-
-[tool.ruff.lint.flake8-quotes]
-inline-quotes = "single"
 
 [tool.ruff.lint.isort]
 known-first-party = ["infinity"]
