@@ -26,7 +26,7 @@ else:  # pragma: no cover - version dependent
 
 
 __all__ = ['Infinity', 'inf', 'is_infinite']
-__version__ = '1.5'
+__version__ = '2.0'
 
 _Number = TypeVar('_Number', float, Decimal)
 
