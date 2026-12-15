@@ -1,0 +1,109 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "infinity"
+dynamic = ["version"]
+description = "All-in-one infinity value for Python. Can be compared to any object."
+readme = "README.rst"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Konsta Vesterinen", email = "konsta@fastmonkeys.com" }]
+requires-python = ">=3.11"
+classifiers = [
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/kvesteri/infinity"
+Changelog = "https://github.com/kvesteri/infinity/blob/master/CHANGES.rst"
+Issues = "https://github.com/kvesteri/infinity/issues"
+
+[tool.setuptools]
+packages = ["infinity"]
+
+[tool.setuptools.dynamic]
+version = { attr = "infinity.__version__" }
+
+[tool.setuptools.package-data]
+infinity = ["py.typed"]
+
+[tool.pytest.ini_options]
+addopts = ["--doctest-glob=*.rst"]
+testpaths = ["test_infinity.py", "README.rst"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["infinity", "test_infinity.py"]
+strict = true
+warn_unreachable = true
+disallow_any_unimported = true
+disallow_any_explicit = true
+enable_error_code = [
+    "deprecated",
+    "exhaustive-match",
+    "explicit-override",
+    "ignore-without-code",
+    "mutable-override",
+    "possibly-undefined",
+    "redundant-expr",
+    "redundant-self",
+    "truthy-bool",
+    "truthy-iterable",
+    "unimported-reveal",
+    "unused-awaitable",
+    "unused-ignore",
+    "untyped-decorator",
+]
+
+[tool.ruff]
+line-length = 79
+target-version = "py311"
+
+[tool.ruff.lint]
+preview = true
+select = ["ALL"]
+ignore = [
+    "missing-copyright-notice",  # license lives in LICENSE
+    "undocumented-magic-method",    # magic methods are self-describing
+    "incorrect-blank-line-before-class-docstring",    # conflicts with D211
+    "multiline-docstring-summary-on-first-line",    # conflicts with D212
+]
+
+[tool.ruff.lint.per-file-ignores]
+"infinity/__init__.py" = [
+    "non-empty-init-module",  # the whole library is this one module
+]
+"test_*.py" = [
+    "D",        # test names describe the test
+    "comparison-with-itself",  # comparing a value with itself is what the tests check
+    "magic-value-comparison",  # expected values are inline on purpose
+    "unused-self",  # pytest test methods take self
+    "float-equality-comparison",   # exact comparison against infinities and zeros is intended
+    "assert",     # pytest uses assert
+    "negate-not-equal-op",   # `not (a != b)` tests __ne__
+]
+
+[tool.ruff.lint.flake8-quotes]
+inline-quotes = "single"
+
+[tool.ruff.lint.isort]
+known-first-party = ["infinity"]
+order-by-type = false

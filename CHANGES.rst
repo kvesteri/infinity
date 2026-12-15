@@ -25,6 +25,10 @@ Unreleased
   ``float('inf') - inf``, ``float('-inf') + inf`` and
   ``float('inf') / inf``, which returned a value; they now raise
   ``TypeError``, as ``inf - inf`` already did
+- Ship type information: infinity is now a package with a ``py.typed``
+  marker, so type checkers use its annotations. Imports are unchanged
+- Moved packaging metadata from ``setup.py`` to ``pyproject.toml``, with
+  the ``BSD-3-Clause`` license expression
 
 
 1.5 (2020-06-03)
