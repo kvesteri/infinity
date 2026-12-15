@@ -15,6 +15,16 @@ Unreleased
   ``inf ** -3`` is ``0.0``, ``(-inf) ** 3`` is ``-inf`` and ``0.5 ** inf``
   is ``0.0``. Non-real operands such as strings, complex numbers and
   ``Decimal`` now raise ``TypeError``
+- Fixed subtraction with a number on the left: ``3 - inf`` is now ``-inf``
+  and ``3 - (-inf)`` is ``inf`` (both had the wrong sign)
+- Fixed ``hash(inf)`` to equal ``hash(float('inf'))``, as the two compare
+  equal; they now work as the same set member or dict key
+- Fixed ``inf / 0`` and ``inf // 0`` returning ``-inf``; they now raise
+  ``ZeroDivisionError``
+- Fixed undefined operations with a float infinity on the left, such as
+  ``float('inf') - inf``, ``float('-inf') + inf`` and
+  ``float('inf') / inf``, which returned a value; they now raise
+  ``TypeError``, as ``inf - inf`` already did
 
 
 1.5 (2020-06-03)

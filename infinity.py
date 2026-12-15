@@ -83,6 +83,9 @@ class Infinity:
         return self
 
     def __radd__(self, other: object) -> 'Infinity':
+        # float('-inf') + inf is indeterminate, like -inf + inf.
+        if is_infinite(other) and other != self:
+            return NotImplemented
         return self
 
     def __sub__(self, other: object) -> 'Infinity':
@@ -91,7 +94,10 @@ class Infinity:
         return self
 
     def __rsub__(self, other: object) -> 'Infinity':
-        return self
+        # float('inf') - inf is indeterminate, like inf - inf.
+        if is_infinite(other) and other == self:
+            return NotImplemented
+        return -self
 
     # ruff: ignore[unused-self]
     def timetuple(self) -> tuple[()]:
@@ -112,12 +118,18 @@ class Infinity:
     def __truediv__(self, other: 'float | Infinity') -> 'Infinity':
         if is_infinite(other):
             return NotImplemented
+        if other == 0:
+            msg = 'division by zero'
+            raise ZeroDivisionError(msg)
 
         return Infinity(
             (other > 0 and self.positive) or (other < 0 and not self.positive),
         )
 
     def __rtruediv__(self, other: object) -> int:
+        # float('inf') / inf is indeterminate, like inf / inf.
+        if is_infinite(other):
+            return NotImplemented
         return 0
 
     @override
@@ -155,7 +167,8 @@ class Infinity:
 
     @override
     def __hash__(self) -> int:
-        return (self.__class__, self.positive).__hash__()
+        # Equal to float('inf') or float('-inf'), so hash like them.
+        return hash(float(self))
 
 
 inf = Infinity()

@@ -167,8 +167,11 @@ class TestInfinity(InfinityTestCase):
             (-inf, inf, -inf),
             (inf, 3, inf),
             (inf, datetime(2000, 2, 2, tzinfo=UTC), inf),
-            (3, -inf, -inf),
-            (-3.5, -inf, -inf),
+            (3, inf, -inf),
+            (3, -inf, inf),
+            (-3.5, -inf, inf),
+            (float('-inf'), inf, -inf),
+            (float('inf'), -inf, inf),
         ],
     )
     def test_sub_operator(
@@ -208,6 +211,64 @@ class TestInfinity(InfinityTestCase):
         assert hash(Infinity()) == hash(Infinity())
         # check against 10 other objects so random hash collisions are unlikely
         assert not all(hash(inf) == hash(x) for x in range(10))
+
+    def test_hash_matches_float_infinity(self) -> None:
+        assert hash(inf) == hash(float('inf'))
+        assert hash(-inf) == hash(float('-inf'))
+        assert hash(inf) != hash(-inf)
+        assert len({inf, float('inf'), -inf, float('-inf')}) == 2
+        by_value: dict[object, str] = {
+            float('inf'): 'pos',
+            float('-inf'): 'neg',
+        }
+        assert by_value[inf] == 'pos'
+        assert by_value[-inf] == 'neg'
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('zero', [0, 0.0, -0.0, Fraction(0)])
+@pytest.mark.parametrize('op', [operator.truediv, operator.floordiv])
+def test_division_by_zero_raises(
+    value: Infinity, zero: object, op: BinaryOp,
+) -> None:
+    with pytest.raises(ZeroDivisionError):
+        op(value, zero)
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op'),
+    [
+        (float('inf'), inf, operator.sub),
+        (float('-inf'), -inf, operator.sub),
+        (float('-inf'), inf, operator.add),
+        (float('inf'), -inf, operator.add),
+        (float('inf'), inf, operator.truediv),
+        (float('-inf'), inf, operator.truediv),
+        (float('inf'), -inf, operator.floordiv),
+    ],
+)
+def test_indeterminate_with_float_infinity_raises(
+    left: float, right: Infinity, op: BinaryOp,
+) -> None:
+    with pytest.raises(TypeError):
+        op(left, right)
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op', 'expected'),
+    [
+        (float('inf'), inf, operator.add, inf),
+        (float('-inf'), -inf, operator.add, -inf),
+        (float('inf'), -inf, operator.mul, -inf),
+        (float('-inf'), -inf, operator.mul, inf),
+    ],
+)
+def test_determinate_with_float_infinity(
+    left: float, right: Infinity, op: BinaryOp, expected: Infinity,
+) -> None:
+    result = op(left, right)
+    assert isinstance(result, Infinity)
+    assert result == expected
 
 
 @pytest.mark.parametrize(
