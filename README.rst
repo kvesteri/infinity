@@ -187,8 +187,8 @@ floats:
     0.0
 
 Arithmetic works with real numbers (``int``, ``float``, ``Fraction`` and
-other ``numbers.Real`` types) and other ``Infinity`` objects. Adding or
-subtracting a date, datetime or timedelta also works:
+other ``numbers.Real`` types), ``Decimal`` and other ``Infinity`` objects.
+Adding or subtracting a date, datetime or timedelta also works:
 
 .. code-block:: python
 
@@ -197,26 +197,32 @@ subtracting a date, datetime or timedelta also works:
     >>> datetime(2000, 2, 2) - inf
     -inf
 
-Other operands, including strings, ``None`` and ``Decimal``, raise
-``TypeError``, as they do with ``float('inf')``. ``Decimal`` has its own
-``Decimal('Infinity')``, which is equal to ``inf``:
+With a ``Decimal`` operand, ``inf`` acts as ``Decimal('Infinity')``, so the
+result follows ``Decimal`` arithmetic and the current decimal context, and
+finite results are ``Decimal`` objects. ``Decimal('Infinity')`` is also
+equal to ``inf``:
 
 .. code-block:: python
 
     >>> from decimal import Decimal
 
+    >>> Decimal(-1) / inf
+    Decimal('-0E-1000026')
+    >>> Decimal(-1) // inf
+    Decimal('-0')
+    >>> inf * Decimal('2.5')
+    inf
+    >>> Decimal('Infinity') == inf
+    True
+
+Other operands, such as strings and ``None``, raise ``TypeError``:
+
+.. code-block:: python
+
     >>> inf + 'abc'  # doctest: +IGNORE_EXCEPTION_DETAIL
     Traceback (most recent call last):
         ...
     TypeError: unsupported operand type(s) for +: 'Infinity' and 'str'
-
-    >>> inf * Decimal(2)  # doctest: +IGNORE_EXCEPTION_DETAIL
-    Traceback (most recent call last):
-        ...
-    TypeError: unsupported operand type(s) for *: 'Infinity' and 'decimal.Decimal'
-
-    >>> Decimal('Infinity') == inf
-    True
 
 Operations whose result is undefined raise ``TypeError`` exceptions, also when
 one of the operands is a float infinity:

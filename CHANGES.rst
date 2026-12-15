@@ -13,8 +13,8 @@ Unreleased
   package's long description
 - Fixed ``**`` with infinity to follow float arithmetic: for example
   ``inf ** -3`` is ``0.0``, ``(-inf) ** 3`` is ``-inf`` and ``0.5 ** inf``
-  is ``0.0``. Non-real operands such as strings, complex numbers and
-  ``Decimal`` now raise ``TypeError``
+  is ``0.0``. Non-real operands such as strings and complex numbers now
+  raise ``TypeError``
 - Fixed subtraction with a number on the left: ``3 - inf`` is now ``-inf``
   and ``3 - (-inf)`` is ``inf`` (both had the wrong sign)
 - Fixed ``hash(inf)`` to equal ``hash(float('inf'))``, as the two compare
@@ -41,10 +41,14 @@ Unreleased
 - Negating, pickling and copying a subclass of ``Infinity`` now returns the
   subclass, like ``abs()`` already did
 - Arithmetic now only accepts real numbers (``int``, ``float``,
-  ``Fraction`` and other ``numbers.Real`` types) and ``Infinity`` objects,
-  plus dates, datetimes and timedeltas for ``+`` and ``-``. Other operands,
-  such as strings, ``None`` and ``Decimal``, raise ``TypeError``; before,
-  ``inf + 'a'`` returned ``inf`` and ``None / inf`` returned ``0``
+  ``Fraction`` and other ``numbers.Real`` types), ``Decimal`` and
+  ``Infinity`` objects, plus dates, datetimes and timedeltas for ``+`` and
+  ``-``. Other operands, such as strings and ``None``, raise ``TypeError``;
+  before, ``inf + 'a'`` returned ``inf`` and ``None / inf`` returned ``0``
+- With a ``Decimal`` operand, arithmetic follows ``Decimal`` arithmetic and
+  the decimal context, as if ``inf`` were ``Decimal('Infinity')``: finite
+  results are ``Decimal`` objects, such as ``Decimal(-1) // inf`` giving
+  ``Decimal('-0')``
 - Addition, subtraction, multiplication and division now follow float
   arithmetic: ``5 / inf`` is ``0.0`` (was ``0``), ``-5 / inf`` is ``-0.0``,
   ``-5 // inf`` is ``-1.0``, ``inf // 2`` is ``nan`` and NaN operands give

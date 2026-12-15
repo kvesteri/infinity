@@ -4,12 +4,12 @@ import operator
 import pickle
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, UTC
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 
 import pytest
 
-from infinity import inf, Infinity
+from infinity import inf, Infinity, is_infinite
 
 BinaryOp = Callable[[object, object], object]
 
@@ -346,9 +346,6 @@ def test_pow_follows_float_semantics(
         ('a', inf),
         (None, -inf),
         (1j, inf),
-        # Decimal is not a numbers.Real and does not mix with float.
-        (Decimal('0.5'), inf),
-        (inf, Decimal('0.5')),
     ],
 )
 def test_pow_with_non_real_raises_type_error(
@@ -477,7 +474,7 @@ ARITHMETIC = [
 
 
 @pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('other', ['a', None, Decimal(2), object(), [1]])
+@pytest.mark.parametrize('other', ['a', None, object(), [1]])
 @pytest.mark.parametrize('op', ARITHMETIC)
 def test_arithmetic_rejects_non_real(
     value: Infinity,
@@ -605,3 +602,144 @@ def test_ordering_against_equal_infinity(value: Infinity) -> None:
 
 def test_timetuple_is_removed() -> None:
     assert not hasattr(inf, 'timetuple')
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op', 'expected'),
+    [
+        (Decimal('1.0'), inf, operator.truediv, Decimal(0)),
+        (Decimal(-1), inf, operator.truediv, Decimal('-0')),
+        (Decimal(1), -inf, operator.truediv, Decimal('-0')),
+        (Decimal(1), inf, operator.floordiv, Decimal(0)),
+        (Decimal(-1), inf, operator.floordiv, Decimal('-0')),
+        (Decimal('0.5'), inf, operator.pow, Decimal(0)),
+        (inf, Decimal(-3), operator.pow, Decimal(0)),
+        (-inf, Decimal(-3), operator.pow, Decimal('-0')),
+    ],
+)
+def test_decimal_finite_results_are_decimal(
+    left: object,
+    right: object,
+    op: BinaryOp,
+    expected: Decimal,
+) -> None:
+    result = op(left, right)
+    assert isinstance(result, Decimal)
+    assert result == expected
+    assert result.is_signed() == expected.is_signed()
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op', 'expected'),
+    [
+        (inf, Decimal(1), operator.add, inf),
+        (Decimal(1), -inf, operator.add, -inf),
+        (Decimal(1), inf, operator.sub, -inf),
+        (inf, Decimal('-2.5'), operator.mul, -inf),
+        (-inf, Decimal(2), operator.truediv, -inf),
+        (inf, Decimal(0), operator.truediv, inf),
+        (inf, Decimal(2), operator.floordiv, inf),
+        (Decimal(2), inf, operator.pow, inf),
+        (-inf, Decimal(3), operator.pow, -inf),
+        (inf, Decimal('Infinity'), operator.add, inf),
+    ],
+)
+def test_decimal_infinite_results_are_infinity(
+    left: object,
+    right: object,
+    op: BinaryOp,
+    expected: Infinity,
+) -> None:
+    result = op(left, right)
+    assert isinstance(result, Infinity)
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op'),
+    [
+        (inf, Decimal('Infinity'), operator.sub),
+        (Decimal('-Infinity'), inf, operator.add),
+        (inf, Decimal(0), operator.mul),
+        (inf, Decimal('Infinity'), operator.truediv),
+        (Decimal('Infinity'), -inf, operator.floordiv),
+        (inf, Decimal(0), operator.pow),
+        (Decimal(1), inf, operator.pow),
+        (Decimal(-1), -inf, operator.pow),
+    ],
+)
+def test_decimal_undefined_raises_type_error(
+    left: object,
+    right: object,
+    op: BinaryOp,
+) -> None:
+    with pytest.raises(TypeError):
+        op(left, right)
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('op', ARITHMETIC)
+def test_decimal_nan_operand_gives_nan(value: Infinity, op: BinaryOp) -> None:
+    for result in (op(value, Decimal('NaN')), op(Decimal('NaN'), value)):
+        assert isinstance(result, Decimal)
+        assert result.is_qnan()
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('nan', [float('nan'), Decimal('NaN')])
+def test_nan_is_not_equal_or_infinite(value: Infinity, nan: object) -> None:
+    assert (value == nan) is False
+    assert (nan == value) is False
+    assert (value != nan) is True
+    assert (nan != value) is True
+    assert is_infinite(nan) is False
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('op', ARITHMETIC)
+def test_decimal_signaling_nan_arithmetic_signals(
+    value: Infinity,
+    op: BinaryOp,
+) -> None:
+    with pytest.raises(InvalidOperation):
+        op(value, Decimal('sNaN'))
+    with pytest.raises(InvalidOperation):
+        op(Decimal('sNaN'), value)
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('op', [operator.eq, operator.ne])
+def test_decimal_signaling_nan_equality_signals(
+    value: Infinity,
+    op: BinaryOp,
+) -> None:
+    # As in Python itself: Decimal('sNaN') == 1 raises InvalidOperation.
+    with pytest.raises(InvalidOperation):
+        op(value, Decimal('sNaN'))
+    with pytest.raises(InvalidOperation):
+        op(Decimal('sNaN'), value)
+    with pytest.raises(InvalidOperation):
+        is_infinite(Decimal('sNaN'))
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize(
+    'op',
+    [operator.lt, operator.le, operator.gt, operator.ge],
+)
+def test_decimal_signaling_nan_ordering_is_false(
+    value: Infinity,
+    op: BinaryOp,
+) -> None:
+    assert op(value, Decimal('sNaN')) is False
+    assert op(Decimal('sNaN'), value) is False
+
+
+def test_decimal_follows_decimal_context() -> None:
+    with pytest.raises(InvalidOperation):
+        Decimal(-2) ** inf
+    with localcontext() as context:
+        context.traps[InvalidOperation] = False
+        result = Decimal(-2) ** inf
+    assert isinstance(result, Decimal)
+    assert result.is_nan()
