@@ -39,10 +39,15 @@ class InfinityTestCase:
         ],
     )
     def test_illegal_revert_operations(
-        self, arg: object, op: BinaryOp,
+        self,
+        arg: object,
+        op: BinaryOp,
     ) -> None:
         with pytest.raises(TypeError):
             op(arg, self.value)
+
+    def test_timetuple(self) -> None:
+        assert self.value.timetuple() == ()
 
     def test_abs(self) -> None:
         assert abs(self.value) == inf
@@ -63,13 +68,16 @@ class TestNegativeInfinity(InfinityTestCase):
     def test_float_coercion(self) -> None:
         assert float(-inf) == float('-inf')
 
-    @pytest.mark.parametrize('value', [
-        None,
-        '',
-        12,
-        inf,
-        datetime(2000, 2, 2, tzinfo=UTC),
-    ])
+    @pytest.mark.parametrize(
+        'value',
+        [
+            None,
+            '',
+            12,
+            inf,
+            datetime(2000, 2, 2, tzinfo=UTC),
+        ],
+    )
     def test_less_than_every_other_value(self, value: object) -> None:
         assert value > -inf
         assert -inf < value
@@ -122,15 +130,19 @@ class TestInfinity(InfinityTestCase):
     def test_float_coercion(self) -> None:
         assert float(inf) == float('inf')
 
-    @pytest.mark.parametrize('value', [
-        None,
-        '',
-        12,
-        -inf,
-        datetime(2000, 2, 2, tzinfo=UTC),
-    ])
+    @pytest.mark.parametrize(
+        'value',
+        [
+            None,
+            '',
+            12,
+            -inf,
+            datetime(2000, 2, 2, tzinfo=UTC),
+        ],
+    )
     def test_greater_than_every_other_value(
-        self, value: object,
+        self,
+        value: object,
     ) -> None:
         assert value < inf
         assert inf > value
@@ -157,7 +169,10 @@ class TestInfinity(InfinityTestCase):
         ],
     )
     def test_add_operator(
-        self, value1: object, value2: object, result: object,
+        self,
+        value1: object,
+        value2: object,
+        result: object,
     ) -> None:
         assert operator.add(value1, value2) == result
 
@@ -175,7 +190,10 @@ class TestInfinity(InfinityTestCase):
         ],
     )
     def test_sub_operator(
-        self, value1: object, value2: object, result: object,
+        self,
+        value1: object,
+        value2: object,
+        result: object,
     ) -> None:
         assert operator.sub(value1, value2) == result
 
@@ -229,7 +247,9 @@ class TestInfinity(InfinityTestCase):
 @pytest.mark.parametrize('zero', [0, 0.0, -0.0, Fraction(0)])
 @pytest.mark.parametrize('op', [operator.truediv, operator.floordiv])
 def test_division_by_zero_raises(
-    value: Infinity, zero: object, op: BinaryOp,
+    value: Infinity,
+    zero: object,
+    op: BinaryOp,
 ) -> None:
     with pytest.raises(ZeroDivisionError):
         op(value, zero)
@@ -248,7 +268,9 @@ def test_division_by_zero_raises(
     ],
 )
 def test_indeterminate_with_float_infinity_raises(
-    left: float, right: Infinity, op: BinaryOp,
+    left: float,
+    right: Infinity,
+    op: BinaryOp,
 ) -> None:
     with pytest.raises(TypeError):
         op(left, right)
@@ -264,7 +286,10 @@ def test_indeterminate_with_float_infinity_raises(
     ],
 )
 def test_determinate_with_float_infinity(
-    left: float, right: Infinity, op: BinaryOp, expected: Infinity,
+    left: float,
+    right: Infinity,
+    op: BinaryOp,
+    expected: Infinity,
 ) -> None:
     result = op(left, right)
     assert isinstance(result, Infinity)
@@ -302,7 +327,9 @@ def test_determinate_with_float_infinity(
     ],
 )
 def test_pow_follows_float_semantics(
-    base: object, exponent: object, expected: 'float | Infinity',
+    base: object,
+    exponent: object,
+    expected: 'float | Infinity',
 ) -> None:
     result = operator.pow(base, exponent)
     assert type(result) is type(expected)
@@ -326,7 +353,8 @@ def test_pow_follows_float_semantics(
     ],
 )
 def test_pow_with_non_real_raises_type_error(
-    base: object, exponent: object,
+    base: object,
+    exponent: object,
 ) -> None:
     with pytest.raises(TypeError):
         operator.pow(base, exponent)
