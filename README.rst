@@ -16,16 +16,16 @@ Why?
 * Writing ``float('inf')`` is clumsy compared to just ``inf``
 
 * ``pow(1, float('inf'))`` returns 1 whereas `it should be undefined`_. In
-  infinity this operation returns ``TypeError``.
+  infinity this operation raises ``TypeError``.
 
 * `When would you use Infinity`_?
 
 .. _it should be undefined:
-   http://math.stackexchange.com/questions/319764
+   https://math.stackexchange.com/questions/319764
    /1-to-the-power-of-infinity-why-is-it-indeterminate
 
 .. _When would you use Infinity:
-   http://stackoverflow.com/questions/382603/when-would-you-use-infinity
+   https://stackoverflow.com/questions/382603/when-would-you-use-infinity
 
 Installation
 ------------
@@ -47,27 +47,77 @@ Supported python versions:
 * PyPy
 
 
-Object comparison
------------------
+Positive and negative infinity
+------------------------------
 
-The ``Infinity`` class supports rich comparison methods:
+``inf`` is positive infinity and ``-inf`` negative infinity. Both are
+instances of the ``Infinity`` class, which you can also create directly:
 
 
 .. code-block:: python
 
-    >>> import sys
+    >>> from infinity import Infinity, inf
+
+    >>> Infinity()
+    inf
+    >>> Infinity(False)
+    -inf
+    >>> Infinity(False) == -inf
+    True
+    >>> inf.positive, (-inf).positive
+    (True, False)
+
+
+Object comparison
+-----------------
+
+The ``Infinity`` class supports rich comparison methods. ``inf`` is greater
+and ``-inf`` smaller than any other object:
+
+
+.. code-block:: python
+
     >>> from datetime import datetime
-    >>> from infinity import inf
 
     >>> 3 < inf
     True
     >>> datetime(2000, 2, 2) < inf
+    True
+    >>> None < inf
+    True
+    >>> 'abc' > -inf
     True
     >>> -inf < inf
     True
     >>> inf == inf
     True
     >>> -inf == -inf
+    True
+    >>> sorted([3, inf, -inf, 1.5])
+    [-inf, 1.5, 3, inf]
+
+
+Working with float infinity
+---------------------------
+
+``inf`` and ``-inf`` are equal to ``float('inf')`` and ``float('-inf')``, and
+hash the same, so they can be used interchangeably as set members and
+dictionary keys:
+
+
+.. code-block:: python
+
+    >>> import math
+
+    >>> inf == float('inf')
+    True
+    >>> -inf == float('-inf')
+    True
+    >>> len({inf, float('inf')})
+    1
+    >>> {float('inf'): 'top'}[inf]
+    'top'
+    >>> math.isinf(inf)
     True
 
 
@@ -86,17 +136,40 @@ It also supports arithmetic operators:
 
     >>> inf + 3
     inf
+    >>> 3 - inf
+    -inf
     >>> inf + datetime(2000, 2, 2)
     inf
 
+    >>> inf * -2
+    -inf
+    >>> -inf * -inf
+    inf
+    >>> inf / 2
+    inf
     >>> 5 / inf
     0
     >>> 3 / -inf
     0
+
+Powers follow Python's float arithmetic. Infinite results are ``Infinity``
+objects and finite results are floats:
+
+.. code-block:: python
+
     >>> pow(inf, 0.5)
     inf
+    >>> inf ** -3
+    0.0
+    >>> (-inf) ** 3
+    -inf
+    >>> 2 ** inf
+    inf
+    >>> 0.5 ** inf
+    0.0
 
-The following operations raise ``TypeError`` exceptions:
+Operations whose result is undefined raise ``TypeError`` exceptions, also when
+one of the operands is a float infinity:
 
 .. code-block:: python
 
@@ -109,6 +182,11 @@ The following operations raise ``TypeError`` exceptions:
     Traceback (most recent call last):
         ...
     TypeError: unsupported operand type(s) for +: 'Infinity' and 'Infinity'
+
+    >>> float('inf') - inf  # doctest: +IGNORE_EXCEPTION_DETAIL
+    Traceback (most recent call last):
+        ...
+    TypeError: unsupported operand type(s) for -: 'float' and 'Infinity'
 
     >>> inf / inf  # doctest: +IGNORE_EXCEPTION_DETAIL
     Traceback (most recent call last):
@@ -129,6 +207,34 @@ The following operations raise ``TypeError`` exceptions:
     Traceback (most recent call last):
         ...
     TypeError: unsupported operand type(s) for ** or pow(): 'int' and 'Infinity'
+
+Dividing infinity by zero raises ``ZeroDivisionError``, like it does for
+numbers:
+
+.. code-block:: python
+
+    >>> inf / 0
+    Traceback (most recent call last):
+        ...
+    ZeroDivisionError: division by zero
+
+
+Checking for infinity
+---------------------
+
+``is_infinite`` tells whether a value is positive or negative infinity,
+including float infinities:
+
+.. code-block:: python
+
+    >>> from infinity import is_infinite
+
+    >>> is_infinite(inf)
+    True
+    >>> is_infinite(float('-inf'))
+    True
+    >>> is_infinite(10 ** 100)
+    False
 
 
 Type coercion
@@ -153,9 +259,9 @@ Infinity objects can be coerced to various types:
     True
 
 
-.. |Build Status| image:: https://travis-ci.org/kvesteri/infinity.png?branch=master
-   :target: https://travis-ci.org/kvesteri/infinity
+.. |Build Status| image:: https://github.com/kvesteri/infinity/actions/workflows/ci.yml/badge.svg?branch=master
+   :target: https://github.com/kvesteri/infinity/actions/workflows/ci.yml
 .. |Version Status| image:: https://img.shields.io/pypi/v/infinity.svg
-   :target: https://pypi.python.org/pypi/infinity/
+   :target: https://pypi.org/project/infinity/
 .. |Downloads| image:: https://img.shields.io/pypi/dm/infinity.svg
-   :target: https://pypi.python.org/pypi/infinity/
+   :target: https://pypi.org/project/infinity/
