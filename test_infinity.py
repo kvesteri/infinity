@@ -3,7 +3,7 @@ import math
 import operator
 import pickle
 from collections.abc import Callable
-from datetime import datetime, UTC
+from datetime import date, datetime, timedelta, UTC
 from decimal import Decimal
 from fractions import Fraction
 
@@ -47,9 +47,6 @@ class InfinityTestCase:
     ) -> None:
         with pytest.raises(TypeError):
             op(arg, self.value)
-
-    def test_timetuple(self) -> None:
-        assert self.value.timetuple() == ()
 
     def test_abs(self) -> None:
         assert abs(self.value) == inf
@@ -467,3 +464,144 @@ class SubInfinity(Infinity):
 )
 def test_subclass_is_preserved(make: Callable[[Infinity], object]) -> None:
     assert type(make(SubInfinity())) is SubInfinity
+
+
+ARITHMETIC = [
+    operator.add,
+    operator.sub,
+    operator.mul,
+    operator.truediv,
+    operator.floordiv,
+    operator.pow,
+]
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('other', ['a', None, Decimal(2), object(), [1]])
+@pytest.mark.parametrize('op', ARITHMETIC)
+def test_arithmetic_rejects_non_real(
+    value: Infinity,
+    other: object,
+    op: BinaryOp,
+) -> None:
+    with pytest.raises(TypeError):
+        op(value, other)
+    with pytest.raises(TypeError):
+        op(other, value)
+
+
+@pytest.mark.parametrize(
+    'other',
+    [datetime(2000, 2, 2, tzinfo=UTC), date(2000, 2, 2), timedelta(days=1)],
+)
+def test_dates_and_timedeltas_add_and_subtract(other: object) -> None:
+    assert inf + other == inf
+    assert other + inf == inf
+    assert inf - other == inf
+    assert other - inf == -inf
+    assert -inf + other == -inf
+    assert other - -inf == inf
+
+
+def _assert_same_float(result: object, expected: float) -> None:
+    assert isinstance(result, float)
+    if math.isnan(expected):
+        assert math.isnan(result)
+    else:
+        assert result == expected
+        assert math.copysign(1, result) == math.copysign(1, expected)
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op', 'expected'),
+    [
+        (5, inf, operator.truediv, 0.0),
+        (-5, inf, operator.truediv, -0.0),
+        (3, -inf, operator.truediv, -0.0),
+        (0, -inf, operator.truediv, -0.0),
+        (Fraction(1, 2), inf, operator.truediv, 0.0),
+        (5, inf, operator.floordiv, 0.0),
+        (-5, inf, operator.floordiv, -1.0),
+        (5, -inf, operator.floordiv, -1.0),
+        (inf, 2, operator.floordiv, float('nan')),
+        (-inf, 2, operator.floordiv, float('nan')),
+        (inf, float('nan'), operator.add, float('nan')),
+        (float('nan'), -inf, operator.sub, float('nan')),
+        (inf, float('nan'), operator.mul, float('nan')),
+    ],
+)
+def test_finite_results_follow_float(
+    left: object,
+    right: object,
+    op: BinaryOp,
+    expected: float,
+) -> None:
+    _assert_same_float(op(left, right), expected)
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op', 'expected'),
+    [
+        (inf, 2, operator.truediv, inf),
+        (inf, -0.5, operator.truediv, -inf),
+        (-inf, Fraction(-1, 3), operator.truediv, inf),
+        (inf, 3, operator.add, inf),
+        (3, inf, operator.sub, -inf),
+        (inf, Fraction(1, 2), operator.sub, inf),
+        (-inf, -2, operator.mul, inf),
+        (True, -inf, operator.mul, -inf),
+    ],
+)
+def test_infinite_results_are_infinity(
+    left: object,
+    right: object,
+    op: BinaryOp,
+    expected: Infinity,
+) -> None:
+    result = op(left, right)
+    assert isinstance(result, Infinity)
+    assert result == expected
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('nan', [float('nan'), Decimal('NaN')])
+@pytest.mark.parametrize(
+    'op',
+    [operator.lt, operator.le, operator.gt, operator.ge],
+)
+def test_comparisons_with_nan_are_false(
+    value: Infinity,
+    nan: object,
+    op: BinaryOp,
+) -> None:
+    assert op(value, nan) is False
+    assert op(nan, value) is False
+
+
+@pytest.mark.parametrize('other', [3, -2.5, None, 'a', Decimal(1), -inf])
+def test_inf_orders_above_other_values(other: object) -> None:
+    assert inf > other
+    assert inf >= other
+    assert not inf < other
+    assert not inf <= other
+
+
+@pytest.mark.parametrize('other', [3, -2.5, None, 'a', Decimal(1), inf])
+def test_negative_inf_orders_below_other_values(other: object) -> None:
+    assert -inf < other
+    assert -inf <= other
+    assert not -inf > other
+    assert not -inf >= other
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+def test_ordering_against_equal_infinity(value: Infinity) -> None:
+    same = float(value)
+    assert value <= same
+    assert value >= same
+    assert not value < same
+    assert not value > same
+
+
+def test_timetuple_is_removed() -> None:
+    assert not hasattr(inf, 'timetuple')
