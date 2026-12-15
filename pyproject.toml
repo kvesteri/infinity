@@ -29,7 +29,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=8", "pytest-cov>=6"]
 
 [project.urls]
 Homepage = "https://github.com/kvesteri/infinity"
@@ -48,6 +48,15 @@ infinity = ["py.typed"]
 [tool.pytest.ini_options]
 addopts = ["--doctest-glob=*.rst"]
 testpaths = ["test_infinity.py", "README.rst"]
+
+[tool.coverage.run]
+branch = true
+source = ["infinity"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -77,6 +86,9 @@ enable_error_code = [
 line-length = 79
 target-version = "py311"
 
+[tool.ruff.format]
+quote-style = "single"
+
 [tool.ruff.lint]
 preview = true
 select = ["ALL"]
@@ -85,6 +97,7 @@ ignore = [
     "undocumented-magic-method",    # magic methods are self-describing
     "incorrect-blank-line-before-class-docstring",    # conflicts with D211
     "multiline-docstring-summary-on-first-line",    # conflicts with D212
+    "missing-trailing-comma",  # the formatter manages trailing commas
 ]
 
 [tool.ruff.lint.per-file-ignores]

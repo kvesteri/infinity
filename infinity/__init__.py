@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, TypeVar
 
 if TYPE_CHECKING:
     from typing_extensions import override
-elif sys.version_info >= (3, 12):
+elif sys.version_info >= (3, 12):  # pragma: no cover - version dependent
     from typing import override
-else:
+else:  # pragma: no cover - version dependent
     _T = TypeVar('_T')
 
     def override(func: _T, /) -> _T:
@@ -54,13 +54,11 @@ class Infinity:
     def __eq__(self, other: object) -> bool:
         return (
             (
-                isinstance(other, self.__class__) and
-                other.positive == self.positive
-            ) or (
-                self.positive and other == float('inf')
-            ) or (
-                not self.positive and other == float('-inf')
+                isinstance(other, self.__class__)
+                and other.positive == self.positive
             )
+            or (self.positive and other == float('inf'))
+            or (not self.positive and other == float('-inf'))
         )
 
     @override
@@ -157,11 +155,11 @@ class Infinity:
     def __rpow__(self, other: object) -> 'float | Infinity':
         # 1 ** inf and -1 ** inf are indeterminate, so refuse them
         # although float gives 1.0.
+        if not isinstance(other, numbers.Real):
+            return NotImplemented
         # A set would hash ``other``, which fails for unhashable values.
-        if (
-            not isinstance(other, numbers.Real) or
-            other in (1, -1)  # ruff: ignore[literal-membership]
-        ):
+        # ruff: ignore[literal-membership]
+        if other in (1, -1):
             return NotImplemented
         return _from_float(float(other) ** float(self))
 
