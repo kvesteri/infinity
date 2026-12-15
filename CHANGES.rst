@@ -4,59 +4,96 @@ Changelog
 Here you can see the full list of changes between each infinity release.
 
 
-Unreleased
-----------
+2.0 (2026-12-15)
+----------------
 
-- Removed support for Python versions older than 3.11
-- Added type annotations, checked with mypy in strict mode
-- Fixed README missing from the source distribution, and use it as the
-  package's long description
-- Fixed ``**`` with infinity to follow float arithmetic: for example
-  ``inf ** -3`` is ``0.0``, ``(-inf) ** 3`` is ``-inf`` and ``0.5 ** inf``
-  is ``0.0``. Non-real operands such as strings and complex numbers now
-  raise ``TypeError``
-- Fixed subtraction with a number on the left: ``3 - inf`` is now ``-inf``
-  and ``3 - (-inf)`` is ``inf`` (both had the wrong sign)
-- Fixed ``hash(inf)`` to equal ``hash(float('inf'))``, as the two compare
-  equal; they now work as the same set member or dict key
-- Fixed ``inf / 0`` and ``inf // 0`` returning ``-inf``; they now raise
-  ``ZeroDivisionError``
-- Fixed undefined operations with a float infinity on the left, such as
-  ``float('inf') - inf``, ``float('-inf') + inf`` and
-  ``float('inf') / inf``, which returned a value; they now raise
-  ``TypeError``, as ``inf - inf`` already did
-- Ship type information: infinity is now a package with a ``py.typed``
-  marker, so type checkers use its annotations. Imports are unchanged
-- Moved packaging metadata from ``setup.py`` to ``pyproject.toml``, with
-  the ``BSD-3-Clause`` license expression
-- Made ``Infinity`` immutable: setting ``positive`` or other attributes now
-  raises ``AttributeError``, so the shared ``inf`` can't be changed in
-  place. Pickles from earlier versions still load
-- Added format specification support, such as ``f'{inf:>6}'``, matching
-  ``float('inf')``
-- Added ``__all__``, so ``from infinity import *`` only imports
-  ``Infinity``, ``inf`` and ``is_infinite``
-- ``Infinity(value)`` now stores ``bool(value)``, so ``positive`` is always
-  a ``bool``
-- Negating, pickling and copying a subclass of ``Infinity`` now returns the
-  subclass, like ``abs()`` already did
-- Arithmetic now only accepts real numbers (``int``, ``float``,
-  ``Fraction`` and other ``numbers.Real`` types), ``Decimal`` and
-  ``Infinity`` objects, plus dates, datetimes and timedeltas for ``+`` and
-  ``-``. Other operands, such as strings and ``None``, raise ``TypeError``;
-  before, ``inf + 'a'`` returned ``inf`` and ``None / inf`` returned ``0``
+This release modernises the package and makes arithmetic follow the rules
+of Python's own numbers. It contains breaking changes.
+
+Upgrading from 1.5
+~~~~~~~~~~~~~~~~~~
+
+- Python 3.11 or newer is required.
+- Arithmetic with anything other than numbers, ``Infinity`` objects, dates
+  and timedeltas now raises ``TypeError`` (``inf + 'a'`` used to return
+  ``inf``).
+- Finite arithmetic results are floats, or ``Decimal`` objects for
+  ``Decimal`` operands: ``5 / inf`` is now ``0.0`` instead of ``0``.
+- ``inf`` can no longer be changed in place, and ``timetuple()`` is gone.
+- Code that relied on the wrong results listed under *Fixed* needs
+  updating, for example ``3 - inf`` is now ``-inf``.
+
+Breaking changes
+~~~~~~~~~~~~~~~~
+
+- Removed support for Python versions older than 3.11.
+- Arithmetic only accepts real numbers (``int``, ``float``, ``Fraction``
+  and other ``numbers.Real`` types), ``Decimal`` and ``Infinity`` objects,
+  plus dates, datetimes and timedeltas for ``+`` and ``-``. Other operands,
+  such as strings and ``None``, raise ``TypeError``; before,
+  ``inf + 'a'`` returned ``inf`` and ``None / inf`` returned ``0``.
+  Comparisons still work with any object.
+- Arithmetic follows float arithmetic: ``5 / inf`` is ``0.0`` (was ``0``),
+  ``-5 / inf`` is ``-0.0``, ``-5 // inf`` is ``-1.0``, ``inf // 2`` is
+  ``nan`` and NaN operands give ``nan``. ``inf / 0`` raises
+  ``ZeroDivisionError`` with float's message.
 - With a ``Decimal`` operand, arithmetic follows ``Decimal`` arithmetic and
   the decimal context, as if ``inf`` were ``Decimal('Infinity')``: finite
   results are ``Decimal`` objects, such as ``Decimal(-1) // inf`` giving
-  ``Decimal('-0')``
-- Addition, subtraction, multiplication and division now follow float
-  arithmetic: ``5 / inf`` is ``0.0`` (was ``0``), ``-5 / inf`` is ``-0.0``,
-  ``-5 // inf`` is ``-1.0``, ``inf // 2`` is ``nan`` and NaN operands give
-  ``nan``. ``inf / 0`` raises ``ZeroDivisionError`` with float's message
-- Comparisons with NaN now return ``False``, like they do for float
-  infinity; before, ``inf > float('nan')`` was ``True``
+  ``Decimal('-0')``, and ``inf / Decimal(0)`` is ``inf``.
+- ``**`` follows float arithmetic: for example ``inf ** -3`` is ``0.0``,
+  ``(-inf) ** 3`` is ``-inf`` and ``0.5 ** inf`` is ``0.0``. ``inf ** 0``
+  and ``1 ** inf`` still raise ``TypeError``.
+- Comparisons with NaN return ``False``, like they do for float infinity;
+  before, ``inf > float('nan')`` was ``True``.
+- ``Infinity`` is immutable: setting ``positive`` or other attributes
+  raises ``AttributeError``, so the shared ``inf`` can't be changed in
+  place. Pickles from earlier versions still load.
+- ``hash(inf)`` and ``hash(-inf)`` now equal the hashes of
+  ``float('inf')`` and ``float('-inf')``, so their values changed.
+- Subtracting infinity from a date, datetime or timedelta gives ``-inf``
+  (was ``inf``).
 - Removed ``Infinity.timetuple()``, a Python 2 workaround that Python 3's
-  ``datetime`` comparisons don't need
+  ``datetime`` comparisons don't need.
+- ``from infinity import *`` only imports ``Infinity``, ``inf`` and
+  ``is_infinite``.
+
+Added
+~~~~~
+
+- Support for Python 3.11 to 3.15 and PyPy.
+- Type annotations, checked with mypy in strict mode, and a ``py.typed``
+  marker so type checkers use them. infinity is now a package; imports are
+  unchanged. Arithmetic operators are typed as returning
+  ``float | Decimal | Infinity``.
+- Format specifications, such as ``f'{inf:>6}'``, matching
+  ``float('inf')``.
+
+Fixed
+~~~~~
+
+- Subtraction with a number on the left: ``3 - inf`` is now ``-inf`` and
+  ``3 - (-inf)`` is ``inf`` (both had the wrong sign).
+- ``inf`` and ``float('inf')`` compare equal but hashed differently; they
+  now work as the same set member or dict key.
+- ``inf / 0`` and ``inf // 0`` returned ``-inf``; they now raise
+  ``ZeroDivisionError``.
+- Undefined operations with a float infinity on the left, such as
+  ``float('inf') - inf``, ``float('-inf') + inf`` and
+  ``float('inf') / inf``, returned a value; they now raise ``TypeError``,
+  as ``inf - inf`` already did.
+- ``Infinity(value)`` stores ``bool(value)``, so ``positive`` is always a
+  ``bool``.
+- Negating, pickling and copying a subclass of ``Infinity`` returns the
+  subclass, like ``abs()`` already did.
+- The README was missing from the source distribution; it is now included
+  and used as the package description on PyPI.
+
+Packaging
+~~~~~~~~~
+
+- Moved packaging metadata from ``setup.py`` to ``pyproject.toml``, with
+  the ``BSD-3-Clause`` license expression.
 
 
 1.5 (2020-06-03)
