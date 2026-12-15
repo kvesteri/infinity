@@ -4,7 +4,7 @@ import operator
 import pickle
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, UTC
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 
 import pytest
@@ -346,9 +346,6 @@ def test_pow_follows_float_semantics(
         ('a', inf),
         (None, -inf),
         (1j, inf),
-        # Decimal is not a numbers.Real and does not mix with float.
-        (Decimal('0.5'), inf),
-        (inf, Decimal('0.5')),
     ],
 )
 def test_pow_with_non_real_raises_type_error(
@@ -477,7 +474,7 @@ ARITHMETIC = [
 
 
 @pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('other', ['a', None, Decimal(2), object(), [1]])
+@pytest.mark.parametrize('other', ['a', None, object(), [1]])
 @pytest.mark.parametrize('op', ARITHMETIC)
 def test_arithmetic_rejects_non_real(
     value: Infinity,
@@ -605,3 +602,92 @@ def test_ordering_against_equal_infinity(value: Infinity) -> None:
 
 def test_timetuple_is_removed() -> None:
     assert not hasattr(inf, 'timetuple')
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op', 'expected'),
+    [
+        (Decimal('1.0'), inf, operator.truediv, Decimal(0)),
+        (Decimal(-1), inf, operator.truediv, Decimal('-0')),
+        (Decimal(1), -inf, operator.truediv, Decimal('-0')),
+        (Decimal(1), inf, operator.floordiv, Decimal(0)),
+        (Decimal(-1), inf, operator.floordiv, Decimal('-0')),
+        (Decimal('0.5'), inf, operator.pow, Decimal(0)),
+        (inf, Decimal(-3), operator.pow, Decimal(0)),
+        (-inf, Decimal(-3), operator.pow, Decimal('-0')),
+    ],
+)
+def test_decimal_finite_results_are_decimal(
+    left: object,
+    right: object,
+    op: BinaryOp,
+    expected: Decimal,
+) -> None:
+    result = op(left, right)
+    assert isinstance(result, Decimal)
+    assert result == expected
+    assert result.is_signed() == expected.is_signed()
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op', 'expected'),
+    [
+        (inf, Decimal(1), operator.add, inf),
+        (Decimal(1), -inf, operator.add, -inf),
+        (Decimal(1), inf, operator.sub, -inf),
+        (inf, Decimal('-2.5'), operator.mul, -inf),
+        (-inf, Decimal(2), operator.truediv, -inf),
+        (inf, Decimal(0), operator.truediv, inf),
+        (inf, Decimal(2), operator.floordiv, inf),
+        (Decimal(2), inf, operator.pow, inf),
+        (-inf, Decimal(3), operator.pow, -inf),
+        (inf, Decimal('Infinity'), operator.add, inf),
+    ],
+)
+def test_decimal_infinite_results_are_infinity(
+    left: object,
+    right: object,
+    op: BinaryOp,
+    expected: Infinity,
+) -> None:
+    result = op(left, right)
+    assert isinstance(result, Infinity)
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ('left', 'right', 'op'),
+    [
+        (inf, Decimal('Infinity'), operator.sub),
+        (Decimal('-Infinity'), inf, operator.add),
+        (inf, Decimal(0), operator.mul),
+        (inf, Decimal('Infinity'), operator.truediv),
+        (Decimal('Infinity'), -inf, operator.floordiv),
+        (inf, Decimal(0), operator.pow),
+        (Decimal(1), inf, operator.pow),
+        (Decimal(-1), -inf, operator.pow),
+    ],
+)
+def test_decimal_undefined_raises_type_error(
+    left: object,
+    right: object,
+    op: BinaryOp,
+) -> None:
+    with pytest.raises(TypeError):
+        op(left, right)
+
+
+def test_decimal_nan_operand_gives_nan() -> None:
+    result = inf + Decimal('NaN')
+    assert isinstance(result, Decimal)
+    assert result.is_nan()
+
+
+def test_decimal_follows_decimal_context() -> None:
+    with pytest.raises(InvalidOperation):
+        Decimal(-2) ** inf
+    with localcontext() as context:
+        context.traps[InvalidOperation] = False
+        result = Decimal(-2) ** inf
+    assert isinstance(result, Decimal)
+    assert result.is_nan()
