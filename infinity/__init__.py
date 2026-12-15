@@ -181,7 +181,7 @@ def is_infinite(value: object) -> bool:
         True if ``value`` is infinite.
 
     """
-    # A set would hash ``value``, and ``hash(float('inf')) != hash(inf)``.
+    # A set would hash ``value``, which fails for unhashable values.
     return value in (inf, -inf)  # ruff: ignore[literal-membership]
 
 
