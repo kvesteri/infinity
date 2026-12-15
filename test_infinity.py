@@ -21,7 +21,7 @@ class InfinityTestCase:
         assert bool(self.value) is True
 
     @pytest.mark.parametrize(
-        ('arg', 'op'),
+        ("arg", "op"),
         [
             (inf, operator.truediv),
             (0, operator.pow),
@@ -33,7 +33,7 @@ class InfinityTestCase:
             op(self.value, arg)
 
     @pytest.mark.parametrize(
-        ('arg', 'op'),
+        ("arg", "op"),
         [
             (1, operator.pow),
             (-1, operator.pow),
@@ -59,19 +59,19 @@ class TestNegativeInfinity(InfinityTestCase):
     value = -inf
 
     def test_unicode_coercion(self) -> None:
-        assert str(-inf) == '-inf'
+        assert str(-inf) == "-inf"
 
     def test_repr(self) -> None:
-        assert repr(-inf) == '-inf'
+        assert repr(-inf) == "-inf"
 
     def test_float_coercion(self) -> None:
-        assert float(-inf) == float('-inf')
+        assert float(-inf) == float("-inf")
 
     @pytest.mark.parametrize(
-        'value',
+        "value",
         [
             None,
-            '',
+            "",
             12,
             inf,
             datetime(2000, 2, 2, tzinfo=UTC),
@@ -124,16 +124,16 @@ class TestNegativeInfinity(InfinityTestCase):
 
 class TestInfinity(InfinityTestCase):
     def test_unicode_coercion(self) -> None:
-        assert str(inf) == 'inf'
+        assert str(inf) == "inf"
 
     def test_float_coercion(self) -> None:
-        assert float(inf) == float('inf')
+        assert float(inf) == float("inf")
 
     @pytest.mark.parametrize(
-        'value',
+        "value",
         [
             None,
-            '',
+            "",
             12,
             -inf,
             datetime(2000, 2, 2, tzinfo=UTC),
@@ -152,13 +152,13 @@ class TestInfinity(InfinityTestCase):
     def test_comparison(self) -> None:
         assert inf <= inf
         assert inf == inf
-        assert inf == float('inf')
+        assert inf == float("inf")
         assert not (inf != inf)
         assert inf == Infinity()
         assert not (inf != Infinity())
 
     @pytest.mark.parametrize(
-        ('value1', 'value2', 'result'),
+        ("value1", "value2", "result"),
         [
             (inf, inf, inf),
             (inf, 3, inf),
@@ -176,7 +176,7 @@ class TestInfinity(InfinityTestCase):
         assert operator.add(value1, value2) == result
 
     @pytest.mark.parametrize(
-        ('value1', 'value2', 'result'),
+        ("value1", "value2", "result"),
         [
             (-inf, inf, -inf),
             (inf, 3, inf),
@@ -184,8 +184,8 @@ class TestInfinity(InfinityTestCase):
             (3, inf, -inf),
             (3, -inf, inf),
             (-3.5, -inf, inf),
-            (float('-inf'), inf, -inf),
-            (float('inf'), -inf, inf),
+            (float("-inf"), inf, -inf),
+            (float("inf"), -inf, inf),
         ],
     )
     def test_sub_operator(
@@ -201,7 +201,7 @@ class TestInfinity(InfinityTestCase):
             inf - inf
 
     @pytest.mark.parametrize(
-        'arg',
+        "arg",
         [
             2,
             -3,
@@ -221,7 +221,7 @@ class TestInfinity(InfinityTestCase):
         assert pow(inf, -inf) == 0.0
 
     def test_repr(self) -> None:
-        assert repr(inf) == 'inf'
+        assert repr(inf) == "inf"
 
     def test_hashable(self) -> None:
         assert isinstance(hash(inf), int)
@@ -230,21 +230,21 @@ class TestInfinity(InfinityTestCase):
         assert not all(hash(inf) == hash(x) for x in range(10))
 
     def test_hash_matches_float_infinity(self) -> None:
-        assert hash(inf) == hash(float('inf'))
-        assert hash(-inf) == hash(float('-inf'))
+        assert hash(inf) == hash(float("inf"))
+        assert hash(-inf) == hash(float("-inf"))
         assert hash(inf) != hash(-inf)
-        assert len({inf, float('inf'), -inf, float('-inf')}) == 2
+        assert len({inf, float("inf"), -inf, float("-inf")}) == 2
         by_value: dict[object, str] = {
-            float('inf'): 'pos',
-            float('-inf'): 'neg',
+            float("inf"): "pos",
+            float("-inf"): "neg",
         }
-        assert by_value[inf] == 'pos'
-        assert by_value[-inf] == 'neg'
+        assert by_value[inf] == "pos"
+        assert by_value[-inf] == "neg"
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('zero', [0, 0.0, -0.0, Fraction(0)])
-@pytest.mark.parametrize('op', [operator.truediv, operator.floordiv])
+@pytest.mark.parametrize("value", [inf, -inf])
+@pytest.mark.parametrize("zero", [0, 0.0, -0.0, Fraction(0)])
+@pytest.mark.parametrize("op", [operator.truediv, operator.floordiv])
 def test_division_by_zero_raises(
     value: Infinity,
     zero: object,
@@ -255,15 +255,15 @@ def test_division_by_zero_raises(
 
 
 @pytest.mark.parametrize(
-    ('left', 'right', 'op'),
+    ("left", "right", "op"),
     [
-        (float('inf'), inf, operator.sub),
-        (float('-inf'), -inf, operator.sub),
-        (float('-inf'), inf, operator.add),
-        (float('inf'), -inf, operator.add),
-        (float('inf'), inf, operator.truediv),
-        (float('-inf'), inf, operator.truediv),
-        (float('inf'), -inf, operator.floordiv),
+        (float("inf"), inf, operator.sub),
+        (float("-inf"), -inf, operator.sub),
+        (float("-inf"), inf, operator.add),
+        (float("inf"), -inf, operator.add),
+        (float("inf"), inf, operator.truediv),
+        (float("-inf"), inf, operator.truediv),
+        (float("inf"), -inf, operator.floordiv),
     ],
 )
 def test_indeterminate_with_float_infinity_raises(
@@ -276,12 +276,12 @@ def test_indeterminate_with_float_infinity_raises(
 
 
 @pytest.mark.parametrize(
-    ('left', 'right', 'op', 'expected'),
+    ("left", "right", "op", "expected"),
     [
-        (float('inf'), inf, operator.add, inf),
-        (float('-inf'), -inf, operator.add, -inf),
-        (float('inf'), -inf, operator.mul, -inf),
-        (float('-inf'), -inf, operator.mul, inf),
+        (float("inf"), inf, operator.add, inf),
+        (float("-inf"), -inf, operator.add, -inf),
+        (float("inf"), -inf, operator.mul, -inf),
+        (float("-inf"), -inf, operator.mul, inf),
     ],
 )
 def test_determinate_with_float_infinity(
@@ -296,7 +296,7 @@ def test_determinate_with_float_infinity(
 
 
 @pytest.mark.parametrize(
-    ('base', 'exponent', 'expected'),
+    ("base", "exponent", "expected"),
     [
         (inf, 3, inf),
         (inf, -3, 0.0),
@@ -328,7 +328,7 @@ def test_determinate_with_float_infinity(
 def test_pow_follows_float_semantics(
     base: object,
     exponent: object,
-    expected: 'float | Infinity',
+    expected: "float | Infinity",
 ) -> None:
     result = operator.pow(base, exponent)
     assert type(result) is type(expected)
@@ -339,11 +339,11 @@ def test_pow_follows_float_semantics(
 
 
 @pytest.mark.parametrize(
-    ('base', 'exponent'),
+    ("base", "exponent"),
     [
-        (inf, 'a'),
+        (inf, "a"),
         (inf, None),
-        ('a', inf),
+        ("a", inf),
         (None, -inf),
         (1j, inf),
     ],
@@ -356,7 +356,7 @@ def test_pow_with_non_real_raises_type_error(
         operator.pow(base, exponent)
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize("value", [inf, -inf])
 def test_cannot_change_in_place(value: Infinity) -> None:
     with pytest.raises(AttributeError):
         value.positive = False  # type: ignore[misc]
@@ -366,8 +366,8 @@ def test_cannot_change_in_place(value: Infinity) -> None:
     assert (-inf).positive is False
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('protocol', range(pickle.HIGHEST_PROTOCOL + 1))
+@pytest.mark.parametrize("value", [inf, -inf])
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
 def test_pickle_round_trip(value: Infinity, protocol: int) -> None:
     restored = pickle.loads(pickle.dumps(value, protocol=protocol))
     assert isinstance(restored, Infinity)
@@ -375,18 +375,18 @@ def test_pickle_round_trip(value: Infinity, protocol: int) -> None:
 
 
 @pytest.mark.parametrize(
-    'data',
+    "data",
     [
         # Pickles of -inf made before Infinity used __slots__.
         (
-            b'ccopy_reg\n_reconstructor\np0\n(cinfinity\nInfinity\np1\n'
-            b'c__builtin__\nobject\np2\nNtp3\nRp4\n(dp5\nVpositive\np6\n'
-            b'I00\nsb.'
+            b"ccopy_reg\n_reconstructor\np0\n(cinfinity\nInfinity\np1\n"
+            b"c__builtin__\nobject\np2\nNtp3\nRp4\n(dp5\nVpositive\np6\n"
+            b"I00\nsb."
         ),
         (
-            b'\x80\x04\x95,\x00\x00\x00\x00\x00\x00\x00\x8c\x08infinity'
-            b'\x94\x8c\x08Infinity\x94\x93\x94)\x81\x94}\x94\x8c\x08positive'
-            b'\x94\x89sb.'
+            b"\x80\x04\x95,\x00\x00\x00\x00\x00\x00\x00\x8c\x08infinity"
+            b"\x94\x8c\x08Infinity\x94\x93\x94)\x81\x94}\x94\x8c\x08positive"
+            b"\x94\x89sb."
         ),
     ],
 )
@@ -396,24 +396,24 @@ def test_unpickle_from_older_version(data: bytes) -> None:
     assert restored == -inf
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize("value", [inf, -inf])
 def test_copy(value: Infinity) -> None:
     assert copy.copy(value) == value
     assert copy.deepcopy(value) == value
 
 
 @pytest.mark.parametrize(
-    ('value', 'format_spec'),
+    ("value", "format_spec"),
     [
-        (inf, ''),
-        (-inf, ''),
-        (inf, '>6'),
-        (-inf, '<6'),
-        (inf, '^9'),
-        (inf, '+'),
-        (inf, '.2f'),
-        (-inf, '.3e'),
-        (inf, 'F'),
+        (inf, ""),
+        (-inf, ""),
+        (inf, ">6"),
+        (-inf, "<6"),
+        (inf, "^9"),
+        (inf, "+"),
+        (inf, ".2f"),
+        (-inf, ".3e"),
+        (inf, "F"),
     ],
 )
 def test_format_matches_float(value: Infinity, format_spec: str) -> None:
@@ -422,20 +422,20 @@ def test_format_matches_float(value: Infinity, format_spec: str) -> None:
 
 def test_star_import_exports_public_api() -> None:
     namespace: dict[str, object] = {}
-    exec('from infinity import *', namespace)  # ruff: ignore[exec]
-    exported = {name for name in namespace if not name.startswith('__')}
-    assert exported == {'Infinity', 'inf', 'is_infinite'}
+    exec("from infinity import *", namespace)  # ruff: ignore[exec]
+    exported = {name for name in namespace if not name.startswith("__")}
+    assert exported == {"Infinity", "inf", "is_infinite"}
 
 
 @pytest.mark.parametrize(
-    ('argument', 'expected'),
+    ("argument", "expected"),
     [
         (True, inf),
         (False, -inf),
         (1, inf),
         (0, -inf),
-        ('yes', inf),
-        ('', -inf),
+        ("yes", inf),
+        ("", -inf),
         (None, -inf),
     ],
 )
@@ -450,7 +450,7 @@ class SubInfinity(Infinity):
 
 
 @pytest.mark.parametrize(
-    'make',
+    "make",
     [
         operator.neg,
         abs,
@@ -473,9 +473,9 @@ ARITHMETIC = [
 ]
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('other', ['a', None, object(), [1]])
-@pytest.mark.parametrize('op', ARITHMETIC)
+@pytest.mark.parametrize("value", [inf, -inf])
+@pytest.mark.parametrize("other", ["a", None, object(), [1]])
+@pytest.mark.parametrize("op", ARITHMETIC)
 def test_arithmetic_rejects_non_real(
     value: Infinity,
     other: object,
@@ -488,7 +488,7 @@ def test_arithmetic_rejects_non_real(
 
 
 @pytest.mark.parametrize(
-    'other',
+    "other",
     [datetime(2000, 2, 2, tzinfo=UTC), date(2000, 2, 2), timedelta(days=1)],
 )
 def test_dates_and_timedeltas_add_and_subtract(other: object) -> None:
@@ -510,7 +510,7 @@ def _assert_same_float(result: object, expected: float) -> None:
 
 
 @pytest.mark.parametrize(
-    ('left', 'right', 'op', 'expected'),
+    ("left", "right", "op", "expected"),
     [
         (5, inf, operator.truediv, 0.0),
         (-5, inf, operator.truediv, -0.0),
@@ -520,11 +520,11 @@ def _assert_same_float(result: object, expected: float) -> None:
         (5, inf, operator.floordiv, 0.0),
         (-5, inf, operator.floordiv, -1.0),
         (5, -inf, operator.floordiv, -1.0),
-        (inf, 2, operator.floordiv, float('nan')),
-        (-inf, 2, operator.floordiv, float('nan')),
-        (inf, float('nan'), operator.add, float('nan')),
-        (float('nan'), -inf, operator.sub, float('nan')),
-        (inf, float('nan'), operator.mul, float('nan')),
+        (inf, 2, operator.floordiv, float("nan")),
+        (-inf, 2, operator.floordiv, float("nan")),
+        (inf, float("nan"), operator.add, float("nan")),
+        (float("nan"), -inf, operator.sub, float("nan")),
+        (inf, float("nan"), operator.mul, float("nan")),
     ],
 )
 def test_finite_results_follow_float(
@@ -537,7 +537,7 @@ def test_finite_results_follow_float(
 
 
 @pytest.mark.parametrize(
-    ('left', 'right', 'op', 'expected'),
+    ("left", "right", "op", "expected"),
     [
         (inf, 2, operator.truediv, inf),
         (inf, -0.5, operator.truediv, -inf),
@@ -560,10 +560,10 @@ def test_infinite_results_are_infinity(
     assert result == expected
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('nan', [float('nan'), Decimal('NaN')])
+@pytest.mark.parametrize("value", [inf, -inf])
+@pytest.mark.parametrize("nan", [float("nan"), Decimal("NaN")])
 @pytest.mark.parametrize(
-    'op',
+    "op",
     [operator.lt, operator.le, operator.gt, operator.ge],
 )
 def test_comparisons_with_nan_are_false(
@@ -575,7 +575,7 @@ def test_comparisons_with_nan_are_false(
     assert op(nan, value) is False
 
 
-@pytest.mark.parametrize('other', [3, -2.5, None, 'a', Decimal(1), -inf])
+@pytest.mark.parametrize("other", [3, -2.5, None, "a", Decimal(1), -inf])
 def test_inf_orders_above_other_values(other: object) -> None:
     assert inf > other
     assert inf >= other
@@ -583,7 +583,7 @@ def test_inf_orders_above_other_values(other: object) -> None:
     assert not inf <= other
 
 
-@pytest.mark.parametrize('other', [3, -2.5, None, 'a', Decimal(1), inf])
+@pytest.mark.parametrize("other", [3, -2.5, None, "a", Decimal(1), inf])
 def test_negative_inf_orders_below_other_values(other: object) -> None:
     assert -inf < other
     assert -inf <= other
@@ -591,7 +591,7 @@ def test_negative_inf_orders_below_other_values(other: object) -> None:
     assert not -inf >= other
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize("value", [inf, -inf])
 def test_ordering_against_equal_infinity(value: Infinity) -> None:
     same = float(value)
     assert value <= same
@@ -601,20 +601,20 @@ def test_ordering_against_equal_infinity(value: Infinity) -> None:
 
 
 def test_timetuple_is_removed() -> None:
-    assert not hasattr(inf, 'timetuple')
+    assert not hasattr(inf, "timetuple")
 
 
 @pytest.mark.parametrize(
-    ('left', 'right', 'op', 'expected'),
+    ("left", "right", "op", "expected"),
     [
-        (Decimal('1.0'), inf, operator.truediv, Decimal(0)),
-        (Decimal(-1), inf, operator.truediv, Decimal('-0')),
-        (Decimal(1), -inf, operator.truediv, Decimal('-0')),
+        (Decimal("1.0"), inf, operator.truediv, Decimal(0)),
+        (Decimal(-1), inf, operator.truediv, Decimal("-0")),
+        (Decimal(1), -inf, operator.truediv, Decimal("-0")),
         (Decimal(1), inf, operator.floordiv, Decimal(0)),
-        (Decimal(-1), inf, operator.floordiv, Decimal('-0')),
-        (Decimal('0.5'), inf, operator.pow, Decimal(0)),
+        (Decimal(-1), inf, operator.floordiv, Decimal("-0")),
+        (Decimal("0.5"), inf, operator.pow, Decimal(0)),
         (inf, Decimal(-3), operator.pow, Decimal(0)),
-        (-inf, Decimal(-3), operator.pow, Decimal('-0')),
+        (-inf, Decimal(-3), operator.pow, Decimal("-0")),
     ],
 )
 def test_decimal_finite_results_are_decimal(
@@ -630,18 +630,18 @@ def test_decimal_finite_results_are_decimal(
 
 
 @pytest.mark.parametrize(
-    ('left', 'right', 'op', 'expected'),
+    ("left", "right", "op", "expected"),
     [
         (inf, Decimal(1), operator.add, inf),
         (Decimal(1), -inf, operator.add, -inf),
         (Decimal(1), inf, operator.sub, -inf),
-        (inf, Decimal('-2.5'), operator.mul, -inf),
+        (inf, Decimal("-2.5"), operator.mul, -inf),
         (-inf, Decimal(2), operator.truediv, -inf),
         (inf, Decimal(0), operator.truediv, inf),
         (inf, Decimal(2), operator.floordiv, inf),
         (Decimal(2), inf, operator.pow, inf),
         (-inf, Decimal(3), operator.pow, -inf),
-        (inf, Decimal('Infinity'), operator.add, inf),
+        (inf, Decimal("Infinity"), operator.add, inf),
     ],
 )
 def test_decimal_infinite_results_are_infinity(
@@ -656,13 +656,13 @@ def test_decimal_infinite_results_are_infinity(
 
 
 @pytest.mark.parametrize(
-    ('left', 'right', 'op'),
+    ("left", "right", "op"),
     [
-        (inf, Decimal('Infinity'), operator.sub),
-        (Decimal('-Infinity'), inf, operator.add),
+        (inf, Decimal("Infinity"), operator.sub),
+        (Decimal("-Infinity"), inf, operator.add),
         (inf, Decimal(0), operator.mul),
-        (inf, Decimal('Infinity'), operator.truediv),
-        (Decimal('Infinity'), -inf, operator.floordiv),
+        (inf, Decimal("Infinity"), operator.truediv),
+        (Decimal("Infinity"), -inf, operator.floordiv),
         (inf, Decimal(0), operator.pow),
         (Decimal(1), inf, operator.pow),
         (Decimal(-1), -inf, operator.pow),
@@ -677,16 +677,16 @@ def test_decimal_undefined_raises_type_error(
         op(left, right)
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('op', ARITHMETIC)
+@pytest.mark.parametrize("value", [inf, -inf])
+@pytest.mark.parametrize("op", ARITHMETIC)
 def test_decimal_nan_operand_gives_nan(value: Infinity, op: BinaryOp) -> None:
-    for result in (op(value, Decimal('NaN')), op(Decimal('NaN'), value)):
+    for result in (op(value, Decimal("NaN")), op(Decimal("NaN"), value)):
         assert isinstance(result, Decimal)
         assert result.is_qnan()
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('nan', [float('nan'), Decimal('NaN')])
+@pytest.mark.parametrize("value", [inf, -inf])
+@pytest.mark.parametrize("nan", [float("nan"), Decimal("NaN")])
 def test_nan_is_not_equal_or_infinite(value: Infinity, nan: object) -> None:
     assert (value == nan) is False
     assert (nan == value) is False
@@ -695,44 +695,44 @@ def test_nan_is_not_equal_or_infinite(value: Infinity, nan: object) -> None:
     assert is_infinite(nan) is False
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('op', ARITHMETIC)
+@pytest.mark.parametrize("value", [inf, -inf])
+@pytest.mark.parametrize("op", ARITHMETIC)
 def test_decimal_signaling_nan_arithmetic_signals(
     value: Infinity,
     op: BinaryOp,
 ) -> None:
     with pytest.raises(InvalidOperation):
-        op(value, Decimal('sNaN'))
+        op(value, Decimal("sNaN"))
     with pytest.raises(InvalidOperation):
-        op(Decimal('sNaN'), value)
+        op(Decimal("sNaN"), value)
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
-@pytest.mark.parametrize('op', [operator.eq, operator.ne])
+@pytest.mark.parametrize("value", [inf, -inf])
+@pytest.mark.parametrize("op", [operator.eq, operator.ne])
 def test_decimal_signaling_nan_equality_signals(
     value: Infinity,
     op: BinaryOp,
 ) -> None:
-    # As in Python itself: Decimal('sNaN') == 1 raises InvalidOperation.
+    # As in Python itself: Decimal("sNaN") == 1 raises InvalidOperation.
     with pytest.raises(InvalidOperation):
-        op(value, Decimal('sNaN'))
+        op(value, Decimal("sNaN"))
     with pytest.raises(InvalidOperation):
-        op(Decimal('sNaN'), value)
+        op(Decimal("sNaN"), value)
     with pytest.raises(InvalidOperation):
-        is_infinite(Decimal('sNaN'))
+        is_infinite(Decimal("sNaN"))
 
 
-@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize("value", [inf, -inf])
 @pytest.mark.parametrize(
-    'op',
+    "op",
     [operator.lt, operator.le, operator.gt, operator.ge],
 )
 def test_decimal_signaling_nan_ordering_is_false(
     value: Infinity,
     op: BinaryOp,
 ) -> None:
-    assert op(value, Decimal('sNaN')) is False
-    assert op(Decimal('sNaN'), value) is False
+    assert op(value, Decimal("sNaN")) is False
+    assert op(Decimal("sNaN"), value) is False
 
 
 def test_decimal_follows_decimal_context() -> None:
