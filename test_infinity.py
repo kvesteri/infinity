@@ -431,3 +431,39 @@ def test_star_import_exports_public_api() -> None:
     exec('from infinity import *', namespace)  # ruff: ignore[exec]
     exported = {name for name in namespace if not name.startswith('__')}
     assert exported == {'Infinity', 'inf', 'is_infinite'}
+
+
+@pytest.mark.parametrize(
+    ('argument', 'expected'),
+    [
+        (True, inf),
+        (False, -inf),
+        (1, inf),
+        (0, -inf),
+        ('yes', inf),
+        ('', -inf),
+        (None, -inf),
+    ],
+)
+def test_constructor_stores_bool(argument: object, expected: Infinity) -> None:
+    value = Infinity(argument)  # type: ignore[arg-type]
+    assert value == expected
+    assert type(value.positive) is bool
+
+
+class SubInfinity(Infinity):
+    __slots__ = ()
+
+
+@pytest.mark.parametrize(
+    'make',
+    [
+        operator.neg,
+        abs,
+        copy.copy,
+        copy.deepcopy,
+        lambda value: pickle.loads(pickle.dumps(value)),
+    ],
+)
+def test_subclass_is_preserved(make: Callable[[Infinity], object]) -> None:
+    assert type(make(SubInfinity())) is SubInfinity

@@ -47,7 +47,7 @@ class Infinity:
         positive: bool = True,
     ) -> None:
         """Create positive infinity, or negative if ``positive`` is false."""
-        self._positive = positive
+        self._positive = bool(positive)
 
     @property
     def positive(self) -> bool:
@@ -56,14 +56,14 @@ class Infinity:
 
     @override
     def __reduce__(self) -> tuple[type['Infinity'], tuple[bool]]:
-        return (Infinity, (self._positive,))
+        return (type(self), (self._positive,))
 
     def __setstate__(self, state: dict[str, bool]) -> None:
         # Pickles made before ``__slots__`` store ``{'positive': ...}``.
         self._positive = state['positive']
 
     def __neg__(self) -> 'Infinity':
-        return Infinity(not self.positive)
+        return type(self)(not self.positive)
 
     def __gt__(self, other: object) -> bool:
         if self == other:
@@ -128,7 +128,7 @@ class Infinity:
         return ()
 
     def __abs__(self) -> 'Infinity':
-        return self.__class__()
+        return type(self)()
 
     def __pos__(self) -> 'Infinity':
         return self

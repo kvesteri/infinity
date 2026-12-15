@@ -17,12 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/ruff-action@v3
+      - uses: actions/setup-python@v7
         with:
-          args: check
-      - uses: astral-sh/ruff-action@v3
-        with:
-          args: format --check --diff
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check --diff .
 
   typecheck:
     runs-on: ubuntu-latest
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - run: pip install mypy pytest
+      - run: pip install -e ".[test]" -r requirements-dev.txt
       - run: mypy
 
   test:
