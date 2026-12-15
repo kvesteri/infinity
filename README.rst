@@ -106,6 +106,15 @@ and ``-inf`` smaller than any other object:
     >>> sorted([3, inf, -inf, 1.5])
     [-inf, 1.5, 3, inf]
 
+Like float infinity, ``inf`` is neither greater nor smaller than NaN:
+
+.. code-block:: python
+
+    >>> inf > float('nan')
+    False
+    >>> -inf < float('nan')
+    False
+
 
 Working with float infinity
 ---------------------------
@@ -135,7 +144,9 @@ Arithmetic operators
 --------------------
 
 
-It also supports arithmetic operators:
+It also supports arithmetic operators. They follow Python's float
+arithmetic: infinite results are ``Infinity`` objects and finite results are
+floats:
 
 .. code-block:: python
 
@@ -148,8 +159,6 @@ It also supports arithmetic operators:
     inf
     >>> 3 - inf
     -inf
-    >>> inf + datetime(2000, 2, 2)
-    inf
 
     >>> inf * -2
     -inf
@@ -158,14 +167,13 @@ It also supports arithmetic operators:
     >>> inf / 2
     inf
     >>> 5 / inf
-    0
+    0.0
     >>> 3 / -inf
-    0
-
-Powers follow Python's float arithmetic. Infinite results are ``Infinity``
-objects and finite results are floats:
-
-.. code-block:: python
+    -0.0
+    >>> -5 // inf
+    -1.0
+    >>> inf // 2
+    nan
 
     >>> pow(inf, 0.5)
     inf
@@ -177,6 +185,38 @@ objects and finite results are floats:
     inf
     >>> 0.5 ** inf
     0.0
+
+Arithmetic works with real numbers (``int``, ``float``, ``Fraction`` and
+other ``numbers.Real`` types) and other ``Infinity`` objects. Adding or
+subtracting a date, datetime or timedelta also works:
+
+.. code-block:: python
+
+    >>> inf + datetime(2000, 2, 2)
+    inf
+    >>> datetime(2000, 2, 2) - inf
+    -inf
+
+Other operands, including strings, ``None`` and ``Decimal``, raise
+``TypeError``, as they do with ``float('inf')``. ``Decimal`` has its own
+``Decimal('Infinity')``, which is equal to ``inf``:
+
+.. code-block:: python
+
+    >>> from decimal import Decimal
+
+    >>> inf + 'abc'  # doctest: +IGNORE_EXCEPTION_DETAIL
+    Traceback (most recent call last):
+        ...
+    TypeError: unsupported operand type(s) for +: 'Infinity' and 'str'
+
+    >>> inf * Decimal(2)  # doctest: +IGNORE_EXCEPTION_DETAIL
+    Traceback (most recent call last):
+        ...
+    TypeError: unsupported operand type(s) for *: 'Infinity' and 'decimal.Decimal'
+
+    >>> Decimal('Infinity') == inf
+    True
 
 Operations whose result is undefined raise ``TypeError`` exceptions, also when
 one of the operands is a float infinity:
@@ -223,10 +263,10 @@ numbers:
 
 .. code-block:: python
 
-    >>> inf / 0
+    >>> inf / 0  # doctest: +IGNORE_EXCEPTION_DETAIL
     Traceback (most recent call last):
         ...
-    ZeroDivisionError: division by zero
+    ZeroDivisionError: float division by zero
 
 
 Checking for infinity

@@ -3,11 +3,12 @@
 import math
 import numbers
 import sys
-from functools import total_ordering
+from datetime import date, timedelta
+from decimal import Decimal
 from typing import TYPE_CHECKING, TypeVar
 
 if TYPE_CHECKING:
-    from typing_extensions import override
+    from typing_extensions import override, TypeIs
 elif sys.version_info >= (3, 12):  # pragma: no cover - version dependent
     from typing import override
 else:  # pragma: no cover - version dependent
@@ -29,9 +30,12 @@ __version__ = '1.5'
 
 # One method per supported operator.
 # ruff: ignore[too-many-public-methods]
-@total_ordering
 class Infinity:
     """Positive or negative infinity, comparable with any object.
+
+    Arithmetic accepts real numbers and other ``Infinity`` objects, plus
+    dates and timedeltas for ``+`` and ``-``, and follows float arithmetic:
+    infinite results are ``Infinity`` objects, finite ones are floats.
 
     Instances are immutable: ``inf`` is shared, so changing it in place
     would change it for every user.
@@ -65,10 +69,25 @@ class Infinity:
     def __neg__(self) -> 'Infinity':
         return type(self)(not self.positive)
 
+    def __lt__(self, other: object) -> bool:
+        if _is_nan(other) or self == other:
+            return False
+        return not self.positive
+
+    def __le__(self, other: object) -> bool:
+        if _is_nan(other):
+            return False
+        return not self.positive or self == other
+
     def __gt__(self, other: object) -> bool:
-        if self == other:
+        if _is_nan(other) or self == other:
             return False
         return self.positive
+
+    def __ge__(self, other: object) -> bool:
+        if _is_nan(other):
+            return False
+        return self.positive or self == other
 
     @override
     def __eq__(self, other: object) -> bool:
@@ -95,37 +114,30 @@ class Infinity:
     def __float__(self) -> float:
         return float(str(self))
 
-    def __add__(self, other: object) -> 'Infinity':
-        if is_infinite(other) and other != self:
+    def __add__(self, other: object) -> 'float | Infinity':
+        if isinstance(other, date | timedelta):
+            return self
+        # inf + -inf is indeterminate, so refuse it although float gives nan.
+        if not _is_operand(other) or (is_infinite(other) and other != self):
             return NotImplemented
-        return self
+        return _from_float(float(self) + float(other))
 
-    def __radd__(self, other: object) -> 'Infinity':
-        # float('-inf') + inf is indeterminate, like -inf + inf.
-        if is_infinite(other) and other != self:
+    __radd__ = __add__
+
+    def __sub__(self, other: object) -> 'float | Infinity':
+        if isinstance(other, date | timedelta):
+            return self
+        # inf - inf is indeterminate, so refuse it although float gives nan.
+        if not _is_operand(other) or (is_infinite(other) and other == self):
             return NotImplemented
-        return self
+        return _from_float(float(self) - float(other))
 
-    def __sub__(self, other: object) -> 'Infinity':
-        if is_infinite(other) and other == self:
+    def __rsub__(self, other: object) -> 'float | Infinity':
+        if isinstance(other, date | timedelta):
+            return -self
+        if not _is_operand(other) or (is_infinite(other) and other == self):
             return NotImplemented
-        return self
-
-    def __rsub__(self, other: object) -> 'Infinity':
-        # float('inf') - inf is indeterminate, like inf - inf.
-        if is_infinite(other) and other == self:
-            return NotImplemented
-        return -self
-
-    # ruff: ignore[unused-self]
-    def timetuple(self) -> tuple[()]:
-        """Make ``datetime`` defer comparisons to this object.
-
-        Returns:
-            An empty tuple.
-
-        """
-        return ()
+        return _from_float(float(other) - float(self))
 
     def __abs__(self) -> 'Infinity':
         return type(self)()
@@ -133,22 +145,26 @@ class Infinity:
     def __pos__(self) -> 'Infinity':
         return self
 
-    def __truediv__(self, other: 'float | Infinity') -> 'Infinity':
-        if is_infinite(other):
+    def __truediv__(self, other: object) -> 'float | Infinity':
+        # inf / inf is indeterminate, so refuse it although float gives nan.
+        if not _is_operand(other) or is_infinite(other):
             return NotImplemented
-        if other == 0:
-            msg = 'division by zero'
-            raise ZeroDivisionError(msg)
+        return _from_float(float(self) / float(other))
 
-        return Infinity(
-            (other > 0 and self.positive) or (other < 0 and not self.positive),
-        )
-
-    def __rtruediv__(self, other: object) -> int:
-        # float('inf') / inf is indeterminate, like inf / inf.
-        if is_infinite(other):
+    def __rtruediv__(self, other: object) -> float:
+        if not _is_operand(other) or is_infinite(other):
             return NotImplemented
-        return 0
+        return float(other) / float(self)
+
+    def __floordiv__(self, other: object) -> 'float | Infinity':
+        if not _is_operand(other) or is_infinite(other):
+            return NotImplemented
+        return _from_float(float(self) // float(other))
+
+    def __rfloordiv__(self, other: object) -> float:
+        if not _is_operand(other) or is_infinite(other):
+            return NotImplemented
+        return float(other) // float(self)
 
     @override
     def __format__(self, format_spec: str) -> str:
@@ -158,21 +174,17 @@ class Infinity:
     def __repr__(self) -> str:
         return str(self)
 
-    __floordiv__ = __truediv__
-    __rfloordiv__ = __rtruediv__
-
-    def __mul__(self, other: 'float | Infinity') -> 'Infinity':
-        if other == 0:
+    def __mul__(self, other: object) -> 'float | Infinity':
+        # inf * 0 is indeterminate, so refuse it although float gives nan.
+        if not _is_operand(other) or other == 0:
             return NotImplemented
-        return Infinity(
-            (other > 0 and self.positive) or (other < 0 and not self.positive),
-        )
+        return _from_float(float(self) * float(other))
 
     __rmul__ = __mul__
 
     def __pow__(self, other: object) -> 'float | Infinity':
         # inf ** 0 is indeterminate, so refuse it although float gives 1.0.
-        if not isinstance(other, numbers.Real | Infinity) or other == 0:
+        if not _is_operand(other) or other == 0:
             return NotImplemented
         return _from_float(float(self) ** float(other))
 
@@ -215,3 +227,25 @@ def _from_float(value: float) -> 'float | Infinity':
 
     """
     return Infinity(value > 0) if math.isinf(value) else value
+
+
+def _is_operand(value: object) -> 'TypeIs[numbers.Real | Infinity]':
+    """Check whether arithmetic with infinity accepts ``value``.
+
+    Returns:
+        True for real numbers and ``Infinity`` objects.
+
+    """
+    return isinstance(value, numbers.Real | Infinity)
+
+
+def _is_nan(value: object) -> bool:
+    """Check whether ``value`` is a NaN, which compares false to anything.
+
+    Returns:
+        True if ``value`` is a float or ``Decimal`` NaN.
+
+    """
+    if isinstance(value, Decimal):
+        return value.is_nan()
+    return isinstance(value, numbers.Real) and math.isnan(value)

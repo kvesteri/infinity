@@ -40,6 +40,19 @@ Unreleased
   a ``bool``
 - Negating, pickling and copying a subclass of ``Infinity`` now returns the
   subclass, like ``abs()`` already did
+- Arithmetic now only accepts real numbers (``int``, ``float``,
+  ``Fraction`` and other ``numbers.Real`` types) and ``Infinity`` objects,
+  plus dates, datetimes and timedeltas for ``+`` and ``-``. Other operands,
+  such as strings, ``None`` and ``Decimal``, raise ``TypeError``; before,
+  ``inf + 'a'`` returned ``inf`` and ``None / inf`` returned ``0``
+- Addition, subtraction, multiplication and division now follow float
+  arithmetic: ``5 / inf`` is ``0.0`` (was ``0``), ``-5 / inf`` is ``-0.0``,
+  ``-5 // inf`` is ``-1.0``, ``inf // 2`` is ``nan`` and NaN operands give
+  ``nan``. ``inf / 0`` raises ``ZeroDivisionError`` with float's message
+- Comparisons with NaN now return ``False``, like they do for float
+  infinity; before, ``inf > float('nan')`` was ``True``
+- Removed ``Infinity.timetuple()``, a Python 2 workaround that Python 3's
+  ``datetime`` comparisons don't need
 
 
 1.5 (2020-06-03)
