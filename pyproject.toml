@@ -112,6 +112,8 @@ ignore = [
     "float-equality-comparison",   # exact comparison against infinities and zeros is intended
     "assert",     # pytest uses assert
     "negate-not-equal-op",   # `not (a != b)` tests __ne__
+    "suspicious-pickle-import",  # tests only unpickle their own data
+    "suspicious-pickle-usage",  # tests only unpickle their own data
 ]
 
 [tool.ruff.lint.flake8-quotes]

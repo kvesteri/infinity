@@ -1,5 +1,7 @@
+import copy
 import math
 import operator
+import pickle
 from collections.abc import Callable
 from datetime import datetime, UTC
 from decimal import Decimal
@@ -358,3 +360,74 @@ def test_pow_with_non_real_raises_type_error(
 ) -> None:
     with pytest.raises(TypeError):
         operator.pow(base, exponent)
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+def test_cannot_change_in_place(value: Infinity) -> None:
+    with pytest.raises(AttributeError):
+        value.positive = False  # type: ignore[misc]
+    with pytest.raises(AttributeError):
+        value.other = 1  # type: ignore[attr-defined]
+    assert inf.positive is True
+    assert (-inf).positive is False
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('protocol', range(pickle.HIGHEST_PROTOCOL + 1))
+def test_pickle_round_trip(value: Infinity, protocol: int) -> None:
+    restored = pickle.loads(pickle.dumps(value, protocol=protocol))
+    assert isinstance(restored, Infinity)
+    assert restored == value
+
+
+@pytest.mark.parametrize(
+    'data',
+    [
+        # Pickles of -inf made before Infinity used __slots__.
+        (
+            b'ccopy_reg\n_reconstructor\np0\n(cinfinity\nInfinity\np1\n'
+            b'c__builtin__\nobject\np2\nNtp3\nRp4\n(dp5\nVpositive\np6\n'
+            b'I00\nsb.'
+        ),
+        (
+            b'\x80\x04\x95,\x00\x00\x00\x00\x00\x00\x00\x8c\x08infinity'
+            b'\x94\x8c\x08Infinity\x94\x93\x94)\x81\x94}\x94\x8c\x08positive'
+            b'\x94\x89sb.'
+        ),
+    ],
+)
+def test_unpickle_from_older_version(data: bytes) -> None:
+    restored = pickle.loads(data)
+    assert isinstance(restored, Infinity)
+    assert restored == -inf
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+def test_copy(value: Infinity) -> None:
+    assert copy.copy(value) == value
+    assert copy.deepcopy(value) == value
+
+
+@pytest.mark.parametrize(
+    ('value', 'format_spec'),
+    [
+        (inf, ''),
+        (-inf, ''),
+        (inf, '>6'),
+        (-inf, '<6'),
+        (inf, '^9'),
+        (inf, '+'),
+        (inf, '.2f'),
+        (-inf, '.3e'),
+        (inf, 'F'),
+    ],
+)
+def test_format_matches_float(value: Infinity, format_spec: str) -> None:
+    assert format(value, format_spec) == format(float(value), format_spec)
+
+
+def test_star_import_exports_public_api() -> None:
+    namespace: dict[str, object] = {}
+    exec('from infinity import *', namespace)  # ruff: ignore[exec]
+    exported = {name for name in namespace if not name.startswith('__')}
+    assert exported == {'Infinity', 'inf', 'is_infinite'}

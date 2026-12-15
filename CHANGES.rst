@@ -29,6 +29,13 @@ Unreleased
   marker, so type checkers use its annotations. Imports are unchanged
 - Moved packaging metadata from ``setup.py`` to ``pyproject.toml``, with
   the ``BSD-3-Clause`` license expression
+- Made ``Infinity`` immutable: setting ``positive`` or other attributes now
+  raises ``AttributeError``, so the shared ``inf`` can't be changed in
+  place. Pickles from earlier versions still load
+- Added format specification support, such as ``f'{inf:>6}'``, matching
+  ``float('inf')``
+- Added ``__all__``, so ``from infinity import *`` only imports
+  ``Infinity``, ``inf`` and ``is_infinite``
 
 
 1.5 (2020-06-03)

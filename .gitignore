@@ -1,36 +1,22 @@
+# Bytecode
+__pycache__/
 *.py[cod]
 
-# C extensions
-*.so
+# Packaging
+build/
+dist/
+*.egg-info/
 
-# Packages
-*.egg
-*.egg-info
-dist
-build
-eggs
-parts
-bin
-var
-sdist
-develop-eggs
-.installed.cfg
-lib
-lib64
-__pycache__
+# Virtual environments
+.venv/
+venv/
 
-# Installer logs
-pip-log.txt
-
-# Unit test / coverage reports
+# Tool caches and reports
 .coverage
-.tox
-nosetests.xml
-
-# Translations
-*.mo
-
-# Mr Developer
-.mr.developer.cfg
-.project
-.pydevproject
+.coverage.*
+coverage.xml
+htmlcov/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.tox/
