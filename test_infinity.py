@@ -9,7 +9,7 @@ from fractions import Fraction
 
 import pytest
 
-from infinity import inf, Infinity
+from infinity import inf, Infinity, is_infinite
 
 BinaryOp = Callable[[object, object], object]
 
@@ -677,10 +677,62 @@ def test_decimal_undefined_raises_type_error(
         op(left, right)
 
 
-def test_decimal_nan_operand_gives_nan() -> None:
-    result = inf + Decimal('NaN')
-    assert isinstance(result, Decimal)
-    assert result.is_nan()
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('op', ARITHMETIC)
+def test_decimal_nan_operand_gives_nan(value: Infinity, op: BinaryOp) -> None:
+    for result in (op(value, Decimal('NaN')), op(Decimal('NaN'), value)):
+        assert isinstance(result, Decimal)
+        assert result.is_qnan()
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('nan', [float('nan'), Decimal('NaN')])
+def test_nan_is_not_equal_or_infinite(value: Infinity, nan: object) -> None:
+    assert (value == nan) is False
+    assert (nan == value) is False
+    assert (value != nan) is True
+    assert (nan != value) is True
+    assert is_infinite(nan) is False
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('op', ARITHMETIC)
+def test_decimal_signaling_nan_arithmetic_signals(
+    value: Infinity,
+    op: BinaryOp,
+) -> None:
+    with pytest.raises(InvalidOperation):
+        op(value, Decimal('sNaN'))
+    with pytest.raises(InvalidOperation):
+        op(Decimal('sNaN'), value)
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize('op', [operator.eq, operator.ne])
+def test_decimal_signaling_nan_equality_signals(
+    value: Infinity,
+    op: BinaryOp,
+) -> None:
+    # As in Python itself: Decimal('sNaN') == 1 raises InvalidOperation.
+    with pytest.raises(InvalidOperation):
+        op(value, Decimal('sNaN'))
+    with pytest.raises(InvalidOperation):
+        op(Decimal('sNaN'), value)
+    with pytest.raises(InvalidOperation):
+        is_infinite(Decimal('sNaN'))
+
+
+@pytest.mark.parametrize('value', [inf, -inf])
+@pytest.mark.parametrize(
+    'op',
+    [operator.lt, operator.le, operator.gt, operator.ge],
+)
+def test_decimal_signaling_nan_ordering_is_false(
+    value: Infinity,
+    op: BinaryOp,
+) -> None:
+    assert op(value, Decimal('sNaN')) is False
+    assert op(Decimal('sNaN'), value) is False
 
 
 def test_decimal_follows_decimal_context() -> None:
