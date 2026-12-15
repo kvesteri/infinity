@@ -67,6 +67,16 @@ instances of the ``Infinity`` class, which you can also create directly:
     >>> inf.positive, (-inf).positive
     (True, False)
 
+Infinity objects are immutable, so the shared ``inf`` can't be changed by
+accident:
+
+.. code-block:: python
+
+    >>> inf.positive = False  # doctest: +IGNORE_EXCEPTION_DETAIL
+    Traceback (most recent call last):
+        ...
+    AttributeError: property 'positive' of 'Infinity' object has no setter
+
 
 Object comparison
 -----------------
@@ -257,6 +267,27 @@ Infinity objects can be coerced to various types:
     True
     >>> bool(-inf)
     True
+
+Format specifications work like they do for ``float('inf')``:
+
+.. code-block:: python
+
+    >>> f'{inf:>6}|{-inf:<6}|{inf:.2f}'
+    '   inf|-inf  |inf'
+
+
+Development
+-----------
+
+Install the package in editable mode with its test dependencies, then run
+the tests (with the 100% coverage check), linter, formatter and type
+checker that CI runs::
+
+    pip install -e ".[test]" ruff mypy
+    pytest --cov
+    ruff check .
+    ruff format --check .
+    mypy
 
 
 .. |Build Status| image:: https://github.com/kvesteri/infinity/actions/workflows/ci.yml/badge.svg?branch=master

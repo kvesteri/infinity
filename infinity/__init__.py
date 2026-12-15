@@ -23,6 +23,7 @@ else:  # pragma: no cover - version dependent
         return func
 
 
+__all__ = ['Infinity', 'inf', 'is_infinite']
 __version__ = '1.5'
 
 
@@ -30,7 +31,13 @@ __version__ = '1.5'
 # ruff: ignore[too-many-public-methods]
 @total_ordering
 class Infinity:
-    """Positive or negative infinity, comparable with any object."""
+    """Positive or negative infinity, comparable with any object.
+
+    Instances are immutable: ``inf`` is shared, so changing it in place
+    would change it for every user.
+    """
+
+    __slots__ = ('_positive',)
 
     def __init__(
         self,
@@ -40,7 +47,20 @@ class Infinity:
         positive: bool = True,
     ) -> None:
         """Create positive infinity, or negative if ``positive`` is false."""
-        self.positive = positive
+        self._positive = positive
+
+    @property
+    def positive(self) -> bool:
+        """Whether this is positive infinity."""
+        return self._positive
+
+    @override
+    def __reduce__(self) -> tuple[type['Infinity'], tuple[bool]]:
+        return (Infinity, (self._positive,))
+
+    def __setstate__(self, state: dict[str, bool]) -> None:
+        # Pickles made before ``__slots__`` store ``{'positive': ...}``.
+        self._positive = state['positive']
 
     def __neg__(self) -> 'Infinity':
         return Infinity(not self.positive)
@@ -129,6 +149,10 @@ class Infinity:
         if is_infinite(other):
             return NotImplemented
         return 0
+
+    @override
+    def __format__(self, format_spec: str) -> str:
+        return format(float(self), format_spec)
 
     @override
     def __repr__(self) -> str:
