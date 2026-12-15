@@ -36,6 +36,10 @@ Unreleased
   ``float('inf')``
 - Added ``__all__``, so ``from infinity import *`` only imports
   ``Infinity``, ``inf`` and ``is_infinite``
+- ``Infinity(value)`` now stores ``bool(value)``, so ``positive`` is always
+  a ``bool``
+- Negating, pickling and copying a subclass of ``Infinity`` now returns the
+  subclass, like ``abs()`` already did
 
 
 1.5 (2020-06-03)

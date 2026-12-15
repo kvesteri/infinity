@@ -1,0 +1,4 @@
+# Exact versions of the lint and type-check tools CI uses.
+# Dependabot proposes upgrades, so CI tests a new version before it lands.
+mypy==2.4.1
+ruff==0.17.7

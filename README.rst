@@ -283,7 +283,7 @@ Install the package in editable mode with its test dependencies, then run
 the tests (with the 100% coverage check), linter, formatter and type
 checker that CI runs::
 
-    pip install -e ".[test]" ruff mypy
+    pip install -e ".[test]" -r requirements-dev.txt
     pytest --cov
     ruff check .
     ruff format --check .

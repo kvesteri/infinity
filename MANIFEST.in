@@ -1,1 +1,1 @@
-include CHANGES.rst test_infinity.py
+include CHANGES.rst requirements-dev.txt test_infinity.py
